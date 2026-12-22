@@ -22,17 +22,19 @@ from plataforma import catalogo
 from plataforma.config import EVALS, MANIFIESTOS, RAIZ
 from plataforma.gateway import costo_usd, gateway
 
-# Se comparan estos dos alias; el que no esté en el catálogo se omite.
-CANDIDATOS = ("razonamiento", "juez")
+# Los jueces que llegan a la parte de prueba. El alias `juez` (qwen3.5:9b) se
+# probó en desarrollo y se retiró antes de la prueba: era varias veces más lento,
+# dejaba veredictos vacíos y no iba mejor. Se puede volver a medir con `charter calibrar --juez juez`.
+CANDIDATOS = ("razonamiento",)
 ALIAS_POR_DEFECTO = "razonamiento"
 RUTA_CALIBRACION = EVALS / "juez" / "calibracion.json"
 
+# Probé en desarrollo una versión más larga (no exigir de más, ignorar el largo y
+# la cortesía): la kappa bajó de 0,33 a 0,24, así que se quedó esta.
 INSTRUCCIONES = (
     "Evalúas respuestas de un asistente. Lee la rúbrica y decide si la respuesta la cumple en lo "
-    "esencial (no en la redacción exacta). Juzga solo lo que la rúbrica pide: no exijas detalles que no "
-    "menciona ni tengas en cuenta otros aciertos o errores. El largo de la respuesta y las frases de "
-    "cortesía no cuentan. Responde en la primera línea solo CUMPLE o NO_CUMPLE, y en la segunda una frase "
-    "con la razón."
+    "esencial (no en la redacción exacta). Responde en la primera línea solo CUMPLE o NO_CUMPLE, y en "
+    "la segunda una frase con la razón."
 )
 
 

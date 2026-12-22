@@ -221,12 +221,36 @@ def _datos(parte: str) -> tuple[list[dict], dict]:
     return [e for e in usables if partes[f"{e['agente']}/{e['caso']}"] == parte], rondas
 
 
+def configuraciones(ejemplos: list[dict], humanas: dict[str, str], ruta: Path = RUTA_VEREDICTOS) -> list[dict]:
+    """Todo lo que se probó en desarrollo, leído de los veredictos guardados:
+    cada combinación de juez, parámetros y prompt, también las descartadas y las
+    que quedaron a medias. Sin esto solo se vería la que salió mejor."""
+    ids, grupos = {e["id"] for e in ejemplos}, {}
+    for v in leer_jsonl(ruta):
+        if v["ejemplo"] in ids:
+            grupos.setdefault((v["alias"], v["modelo"], v["prompt"]), {}).setdefault(v["variante"], {})[v["ejemplo"]] = v
+    salida = []
+    for (a, modelo, prompt), variantes in grupos.items():
+        base, vigente = variantes.get("base", {}), juez.huellas(a)
+        completa = len(base) == len(ids)
+        salida.append({
+            "alias": a, "huella_modelo": modelo, "huella_prompt": prompt,
+            "vigente": (modelo, prompt) == (vigente["modelo"], vigente["prompt"]),
+            "veredictos_base": len(base), "completa": completa,
+            "latencia_mediana_s": median(v["latencia_s"] for v in base.values()) if base else None,
+            "ilegibles": sum(v["veredicto"] == ILEGIBLE for v in base.values()),
+            "cortes": por_cortes(ejemplos, humanas, base) if completa else None,
+            "sesgos": {n: cambios(base, v) for n, v in variantes.items() if n != "base" and completa and len(v) == len(ids)},
+        })
+    return salida
+
+
 def ruta_resultado(parte: str) -> Path:
     return CARPETA / f"resultado-{parte}.json"
 
 
 async def calibrar(parte: str, alias: list[str] | None = None, progreso=None, *, sesgos: bool = True) -> dict:
-    candidatos = alias or [a for a in juez.CANDIDATOS if a in catalogo.modelos()["alias"]]
+    candidatos = alias or list(juez.CANDIDATOS)
     umbral = None
     if parte == "prueba":
         if ruta_resultado("prueba").exists():
@@ -234,7 +258,7 @@ async def calibrar(parte: str, alias: list[str] | None = None, progreso=None, *,
         if not RUTA_UMBRAL.exists():
             raise CalibracionInvalida("Falta el umbral (evals/juez/umbral.json). Se fija antes de ver la parte de prueba.")
         if set(candidatos) != set(juez.CANDIDATOS):
-            raise CalibracionInvalida(f"La parte de prueba compara a la vez a los dos candidatos: {', '.join(juez.CANDIDATOS)}.")
+            raise CalibracionInvalida(f"La parte de prueba corre a la vez a todos los candidatos: {', '.join(juez.CANDIDATOS)}.")
         umbral = json.loads(RUTA_UMBRAL.read_text(encoding="utf-8"))
     ejemplos, rondas = _datos(parte)
     resultado = {
@@ -262,8 +286,9 @@ async def calibrar(parte: str, alias: list[str] | None = None, progreso=None, *,
         if umbral:
             r["decision"] = decidir(r["cortes"], umbral)
         resultado["jueces"][a] = r
-    if not alias and (sesgos or umbral):
-        ruta_resultado(parte).write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    guardado = resultado if umbral else {**{k: resultado[k] for k in ("parte", "fecha", "consistencia_humana")},
+                                         "configuraciones": configuraciones(ejemplos, rondas[1])}
+    ruta_resultado(parte).write_text(json.dumps(guardado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if umbral:
         guardar_calibracion(resultado)
     return resultado

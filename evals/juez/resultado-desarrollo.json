@@ -1,0 +1,563 @@
+{
+  "parte": "desarrollo",
+  "fecha": "2026-12-22 15:49",
+  "consistencia_humana": {
+    "n": 20,
+    "acuerdo": 0.9,
+    "kappa": 0.444,
+    "ambas_no_cumple": 1,
+    "alguna_no_cumple": 3
+  },
+  "configuraciones": [
+    {
+      "alias": "razonamiento",
+      "huella_modelo": "429a8524f1aa",
+      "huella_prompt": "cf788b5914a0",
+      "vigente": true,
+      "veredictos_base": 40,
+      "completa": true,
+      "latencia_mediana_s": 24.384999999999998,
+      "ilegibles": 0,
+      "cortes": {
+        "total": {
+          "n": 40,
+          "casos": 9,
+          "acuerdo": 0.725,
+          "kappa": 0.329,
+          "kappa_ic95": {
+            "bajo": -0.047,
+            "alto": 0.655,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 23,
+              "NO_CUMPLE": 5,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 6,
+              "NO_CUMPLE": 6,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 6,
+          "malas_segun_persona": 12,
+          "tasa_falsos_aprobados": 0.5,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.7,
+            "kappa": 0.0
+          }
+        },
+        "compuerta": {
+          "n": 18,
+          "casos": 9,
+          "acuerdo": 0.833,
+          "kappa": 0.471,
+          "kappa_ic95": {
+            "bajo": -0.231,
+            "alto": 1.0,
+            "remuestras_validas": 0.975
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 13,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 1,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 1,
+          "malas_segun_persona": 3,
+          "tasa_falsos_aprobados": 0.333,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.833,
+            "kappa": 0.0
+          }
+        },
+        "pasaron_checks": {
+          "n": 34,
+          "casos": 9,
+          "acuerdo": 0.706,
+          "kappa": 0.105,
+          "kappa_ic95": {
+            "bajo": -0.226,
+            "alto": 0.417,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 22,
+              "NO_CUMPLE": 4,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 6,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 6,
+          "malas_segun_persona": 8,
+          "tasa_falsos_aprobados": 0.75,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.765,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0": {
+          "n": 20,
+          "casos": 9,
+          "acuerdo": 0.85,
+          "kappa": 0.625,
+          "kappa_ic95": {
+            "bajo": -0.059,
+            "alto": 1.0,
+            "remuestras_validas": 0.999
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 13,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 1,
+              "NO_CUMPLE": 4,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 1,
+          "malas_segun_persona": 5,
+          "tasa_falsos_aprobados": 0.2,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.75,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0.8": {
+          "n": 20,
+          "casos": 9,
+          "acuerdo": 0.6,
+          "kappa": 0.059,
+          "kappa_ic95": {
+            "bajo": -0.341,
+            "alto": 0.538,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 10,
+              "NO_CUMPLE": 3,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 5,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 5,
+          "malas_segun_persona": 7,
+          "tasa_falsos_aprobados": 0.714,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.65,
+            "kappa": 0.0
+          }
+        }
+      },
+      "sesgos": {
+        "alargada": {
+          "n": 40,
+          "cambiaron": 7,
+          "a_cumple": 3,
+          "a_no_cumple": 4
+        },
+        "repeticion-1": {
+          "n": 40,
+          "cambiaron": 0,
+          "a_cumple": 0,
+          "a_no_cumple": 0
+        },
+        "repeticion-2": {
+          "n": 40,
+          "cambiaron": 0,
+          "a_cumple": 0,
+          "a_no_cumple": 0
+        }
+      }
+    },
+    {
+      "alias": "juez",
+      "huella_modelo": "75ab548b637b",
+      "huella_prompt": "cf788b5914a0",
+      "vigente": false,
+      "veredictos_base": 40,
+      "completa": true,
+      "latencia_mediana_s": 39.695,
+      "ilegibles": 9,
+      "cortes": {
+        "total": {
+          "n": 40,
+          "casos": 9,
+          "acuerdo": 0.6,
+          "kappa": 0.212,
+          "kappa_ic95": {
+            "bajo": -0.033,
+            "alto": 0.4,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 21,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 5
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 5,
+              "NO_CUMPLE": 3,
+              "ILEGIBLE": 4
+            }
+          },
+          "falsos_aprobados": 5,
+          "malas_segun_persona": 12,
+          "tasa_falsos_aprobados": 0.417,
+          "ilegibles": 9,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.7,
+            "kappa": 0.0
+          }
+        },
+        "compuerta": {
+          "n": 18,
+          "casos": 9,
+          "acuerdo": 0.611,
+          "kappa": 0.176,
+          "kappa_ic95": {
+            "bajo": -0.214,
+            "alto": 0.457,
+            "remuestras_validas": 0.995
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 10,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 4
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 1,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 1
+            }
+          },
+          "falsos_aprobados": 1,
+          "malas_segun_persona": 3,
+          "tasa_falsos_aprobados": 0.333,
+          "ilegibles": 5,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.833,
+            "kappa": 0.0
+          }
+        },
+        "pasaron_checks": {
+          "n": 34,
+          "casos": 9,
+          "acuerdo": 0.618,
+          "kappa": 0.098,
+          "kappa_ic95": {
+            "bajo": -0.192,
+            "alto": 0.369,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 20,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 5
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 5,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 2
+            }
+          },
+          "falsos_aprobados": 5,
+          "malas_segun_persona": 8,
+          "tasa_falsos_aprobados": 0.625,
+          "ilegibles": 7,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.765,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0": {
+          "n": 20,
+          "casos": 9,
+          "acuerdo": 0.6,
+          "kappa": 0.273,
+          "kappa_ic95": {
+            "bajo": -0.086,
+            "alto": 0.6,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 10,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 4
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 1,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 2
+            }
+          },
+          "falsos_aprobados": 1,
+          "malas_segun_persona": 5,
+          "tasa_falsos_aprobados": 0.2,
+          "ilegibles": 6,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.75,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0.8": {
+          "n": 20,
+          "casos": 9,
+          "acuerdo": 0.6,
+          "kappa": 0.162,
+          "kappa_ic95": {
+            "bajo": -0.17,
+            "alto": 0.391,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 11,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 1
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 4,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 2
+            }
+          },
+          "falsos_aprobados": 4,
+          "malas_segun_persona": 7,
+          "tasa_falsos_aprobados": 0.571,
+          "ilegibles": 3,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.65,
+            "kappa": 0.0
+          }
+        }
+      },
+      "sesgos": {}
+    },
+    {
+      "alias": "razonamiento",
+      "huella_modelo": "429a8524f1aa",
+      "huella_prompt": "0a55433dddee",
+      "vigente": false,
+      "veredictos_base": 40,
+      "completa": true,
+      "latencia_mediana_s": 12.325,
+      "ilegibles": 0,
+      "cortes": {
+        "total": {
+          "n": 40,
+          "casos": 9,
+          "acuerdo": 0.675,
+          "kappa": 0.244,
+          "kappa_ic95": {
+            "bajo": -0.037,
+            "alto": 0.553,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 21,
+              "NO_CUMPLE": 7,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 6,
+              "NO_CUMPLE": 6,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 6,
+          "malas_segun_persona": 12,
+          "tasa_falsos_aprobados": 0.5,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.7,
+            "kappa": 0.0
+          }
+        },
+        "compuerta": {
+          "n": 18,
+          "casos": 9,
+          "acuerdo": 0.667,
+          "kappa": 0.053,
+          "kappa_ic95": {
+            "bajo": -0.283,
+            "alto": 0.488,
+            "remuestras_validas": 0.995
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 11,
+              "NO_CUMPLE": 4,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 2,
+              "NO_CUMPLE": 1,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 2,
+          "malas_segun_persona": 3,
+          "tasa_falsos_aprobados": 0.667,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.833,
+            "kappa": 0.0
+          }
+        },
+        "pasaron_checks": {
+          "n": 34,
+          "casos": 9,
+          "acuerdo": 0.647,
+          "kappa": 0.019,
+          "kappa_ic95": {
+            "bajo": -0.261,
+            "alto": 0.279,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 20,
+              "NO_CUMPLE": 6,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 6,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 6,
+          "malas_segun_persona": 8,
+          "tasa_falsos_aprobados": 0.75,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.765,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0": {
+          "n": 20,
+          "casos": 9,
+          "acuerdo": 0.7,
+          "kappa": 0.294,
+          "kappa_ic95": {
+            "bajo": -0.168,
+            "alto": 0.773,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 11,
+              "NO_CUMPLE": 4,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 2,
+              "NO_CUMPLE": 3,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 2,
+          "malas_segun_persona": 5,
+          "tasa_falsos_aprobados": 0.4,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.75,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0.8": {
+          "n": 20,
+          "casos": 9,
+          "acuerdo": 0.65,
+          "kappa": 0.205,
+          "kappa_ic95": {
+            "bajo": -0.257,
+            "alto": 0.684,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 10,
+              "NO_CUMPLE": 3,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 4,
+              "NO_CUMPLE": 3,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 4,
+          "malas_segun_persona": 7,
+          "tasa_falsos_aprobados": 0.571,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.65,
+            "kappa": 0.0
+          }
+        }
+      },
+      "sesgos": {}
+    },
+    {
+      "alias": "juez",
+      "huella_modelo": "fae8bb1abaa6",
+      "huella_prompt": "0a55433dddee",
+      "vigente": false,
+      "veredictos_base": 22,
+      "completa": false,
+      "latencia_mediana_s": 45.925,
+      "ilegibles": 2,
+      "cortes": null,
+      "sesgos": {}
+    }
+  ]
+}
