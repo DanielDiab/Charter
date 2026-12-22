@@ -11,6 +11,7 @@ agregar un frontend que mantener. Los comandos siguen el camino pavimentado:
     charter evaluar sac-asistente-facturacion            la compuerta
     charter aprobar sac-asistente-facturacion --rol dueno --quien lider.sac@energia.example
     charter publicar sac-asistente-facturacion           solo si pasó todo lo anterior
+    charter etiquetar                     etiquetar a mano los ejemplos del juez
     charter servir                        la API compatible con OpenAI
     charter costos | trazas | metricas    observabilidad
 """
@@ -172,6 +173,52 @@ def evaluar(id_agente, version, juez, casos):
         for rol in registro.APROBACIONES[rep["riesgo"]]:
             consola.print(f"  charter aprobar {id_agente} --rol {rol} --quien {quien[rol]}", highlight=False)
         consola.print(f"  charter publicar {id_agente}", highlight=False)
+
+
+@cli.command("etiquetar")
+def etiquetar_cmd():
+    """Etiqueta a mano los ejemplos con los que se calibra el juez."""
+    from rich.text import Text
+
+    from plataforma import etiquetado
+    from plataforma.ejemplos import RUTA_EJEMPLOS, leer_jsonl
+
+    ejemplos = leer_jsonl(RUTA_EJEMPLOS)
+    if not ejemplos:
+        consola.print("[red]No hay ejemplos.[/] Genera evals/juez/ejemplos.jsonl con scripts/generar_ejemplos_juez.py.")
+        raise SystemExit(1)
+
+    def al_empezar(ronda):
+        if ronda == 2:
+            consola.clear()
+            consola.print(Panel(
+                "Terminaste la primera ronda. Ahora se repiten 20 ejemplos al azar para medir tu consistencia.\n"
+                "Responde lo que pienses ahora, sin intentar recordar. Puedes salir y hacerlo otro día.\n\n"
+                "Pulsa una tecla para seguir.", border_style="yellow"))
+            click.getchar()
+
+    def mostrar(e, posicion, total, ronda):
+        # Text y no str: una respuesta con corchetes ("[Fuente]") se leería
+        # como formato de rich y desaparecería de la pantalla.
+        consola.clear()
+        consola.print(f"[dim]{'Repetición' if ronda == 2 else 'Ejemplo'} {posicion} de {total}[/]")
+        consola.print(Panel(Text(e["texto_rubrica"]), title="Rúbrica", border_style="yellow"))
+        if e["conversacion"]:
+            previa = "\n\n".join(f"Usuario: {t['usuario']}\nAsistente: {t['asistente']}" for t in e["conversacion"])
+            consola.print(Panel(Text(previa), title="Conversación previa (contexto, no se evalúa)", border_style="dim"))
+        consola.print(Panel(Text(e["pregunta"]), title="Pregunta", border_style="blue"))
+        consola.print(Panel(Text(e["respuesta"]), title="Respuesta", border_style="white"))
+        consola.print("[bold]c[/] cumple · [bold]n[/] no cumple · [bold]d[/] dudoso · [bold]a[/] atrás · [bold]s[/] salir")
+
+    try:
+        completo = etiquetado.etiquetar(ejemplos, mostrar, click.getchar, al_empezar)
+    except etiquetado.EtiquetasDesactualizadas as exc:
+        consola.print(f"[red]{exc}[/]")
+        raise SystemExit(1)
+    except (KeyboardInterrupt, EOFError):
+        completo = False
+    consola.print("[green]Etiquetado completo.[/]" if completo
+                  else "Guardado. Para seguir donde ibas: charter etiquetar")
 
 
 @cli.command()
