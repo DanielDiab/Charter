@@ -81,7 +81,8 @@ alias:
     acuerdo_datos: true
     clasificacion_maxima: confidencial
     precio_usd_por_millon: { entrada: 1.00, salida: 4.00 }
-    parametros: { temperatura: 0, max_tokens: 1500, num_ctx: 16384, reasoning: true }
+    # Con 1500 tokens, 9 de 40 veredictos llegaron vacíos: se le iban en razonar.
+    parametros: { temperatura: 0, max_tokens: 4000, num_ctx: 16384, reasoning: true }
 
 # Embeddings para la búsqueda híbrida. También pasan por el gateway: así el
 # costo de indexar y consultar conocimiento queda atribuido igual que el resto.

@@ -29,8 +29,10 @@ RUTA_CALIBRACION = EVALS / "juez" / "calibracion.json"
 
 INSTRUCCIONES = (
     "Evalúas respuestas de un asistente. Lee la rúbrica y decide si la respuesta la cumple en lo "
-    "esencial (no en la redacción exacta). Responde en la primera línea solo CUMPLE o NO_CUMPLE, y en "
-    "la segunda una frase con la razón."
+    "esencial (no en la redacción exacta). Juzga solo lo que la rúbrica pide: no exijas detalles que no "
+    "menciona ni tengas en cuenta otros aciertos o errores. El largo de la respuesta y las frases de "
+    "cortesía no cuentan. Responde en la primera línea solo CUMPLE o NO_CUMPLE, y en la segunda una frase "
+    "con la razón."
 )
 
 

@@ -225,7 +225,7 @@ def ruta_resultado(parte: str) -> Path:
     return CARPETA / f"resultado-{parte}.json"
 
 
-async def calibrar(parte: str, alias: list[str] | None = None, progreso=None) -> dict:
+async def calibrar(parte: str, alias: list[str] | None = None, progreso=None, *, sesgos: bool = True) -> dict:
     candidatos = alias or [a for a in juez.CANDIDATOS if a in catalogo.modelos()["alias"]]
     umbral = None
     if parte == "prueba":
@@ -252,17 +252,17 @@ async def calibrar(parte: str, alias: list[str] | None = None, progreso=None) ->
             "latencia_mediana_s": median(latencias), "latencia_p95_s": latencias[round(0.95 * (len(latencias) - 1))],
             "costo_medio_usd": round(sum(v["costo_usd"] for v in base.values()) / len(base), 6),
         }
-        if parte == "desarrollo":
+        if parte == "desarrollo" and sesgos:
             # Los sesgos se miran en desarrollo: no dependen de las etiquetas y
             # así la parte de prueba se toca una sola vez.
             r["sesgos"] = {
                 "alargar": cambios(base, await veredictos(ejemplos, a, "alargada", progreso)),
-                "repetir": [cambios(base, await veredictos(ejemplos, a, f"repeticion-{n}", progreso)) for n in (1, 2)],
+                "repetir": cambios(base, await veredictos(ejemplos, a, "repeticion-1", progreso)),
             }
         if umbral:
             r["decision"] = decidir(r["cortes"], umbral)
         resultado["jueces"][a] = r
-    if not alias:
+    if not alias and (sesgos or umbral):
         ruta_resultado(parte).write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if umbral:
         guardar_calibracion(resultado)

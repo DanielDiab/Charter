@@ -234,7 +234,8 @@ def etiquetar_cmd():
 @click.option("--parte", type=click.Choice(["desarrollo", "prueba"]), default="desarrollo", show_default=True,
               help="La parte de prueba se corre una sola vez, con el umbral ya escrito.")
 @click.option("--juez", "solo", help="Solo este alias (desarrollo). No guarda el resultado.")
-def calibrar_cmd(parte, solo):
+@click.option("--sin-sesgos", is_flag=True, help="Desarrollo sin las pruebas de sesgo. No guarda el resultado.")
+def calibrar_cmd(parte, solo, sin_sesgos):
     """Compara los jueces candidatos con las etiquetas humanas."""
     from plataforma import calibracion, etiquetado
 
@@ -243,7 +244,7 @@ def calibrar_cmd(parte, solo):
             consola.print(f"  [dim]{alias} · {variante}: {i}/{total}[/]", highlight=False)
 
     try:
-        res = asyncio.run(calibracion.calibrar(parte, [solo] if solo else None, progreso))
+        res = asyncio.run(calibracion.calibrar(parte, [solo] if solo else None, progreso, sesgos=not sin_sesgos))
     except (calibracion.CalibracionInvalida, etiquetado.EtiquetasDesactualizadas) as exc:
         consola.print(f"[red]{exc}[/]")
         raise SystemExit(1)
@@ -265,7 +266,7 @@ def calibrar_cmd(parte, solo):
         if s := r.get("sesgos"):
             a = s["alargar"]
             consola.print(f"  al alargar cambian {a['cambiaron']}/{a['n']} ({a['a_cumple']} a CUMPLE); al repetir, "
-                          f"{' y '.join(str(x['cambiaron']) for x in s['repetir'])}")
+                          f"{s['repetir']['cambiaron']}/{s['repetir']['n']}")
         if d := r.get("decision"):
             consola.print(f"  [bold]{d['conclusion']}[/] {'; '.join(d['motivos'])}")
 
