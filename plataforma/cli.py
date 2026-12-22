@@ -12,6 +12,7 @@ agregar un frontend que mantener. Los comandos siguen el camino pavimentado:
     charter aprobar sac-asistente-facturacion --rol dueno --quien lider.sac@energia.example
     charter publicar sac-asistente-facturacion           solo si pasó todo lo anterior
     charter etiquetar                     etiquetar a mano los ejemplos del juez
+    charter calibrar                      comparar los jueces con esas etiquetas
     charter servir                        la API compatible con OpenAI
     charter costos | trazas | metricas    observabilidad
 """
@@ -135,7 +136,7 @@ def inventario_cmd(cual):
 @cli.command()
 @click.argument("id_agente")
 @click.option("--version")
-@click.option("--juez", is_flag=True, help="Evalúa también las rúbricas con el tier razonamiento.")
+@click.option("--juez", is_flag=True, help="Evalúa también las rúbricas. Solo decide si el juez está calibrado.")
 @click.option("--casos", help="Solo estos casos (separados por coma). No habilita publicación.")
 def evaluar(id_agente, version, juez, casos):
     """Corre la compuerta de evaluación sobre un agente."""
@@ -161,6 +162,14 @@ def evaluar(id_agente, version, juez, casos):
         f"Capa 3 · costo promedio US${c3['costo_promedio_usd']:.5f} (tope {c3['presupuesto_usd']}) · "
         f"latencia p95 {c3['latencia_p95_s']}s (tope {c3['latencia_max_s']}s)",
     ]
+    if j := rep["juez"]:
+        lineas.append(f"Juez · {j['alias']} ({j['modelo']}), {'decide' if j['decide'] else 'informativo'}: {j['cumplen']}/{j['rubricas']} "
+                      f"rúbricas cumplen, {j['no_cumplen']} no, {j['errores']} con error")
+        for c in (c for cs in rep["casos"].values() for c in cs):
+            for x in c["juez"] or []:
+                if not x["cumple"]:
+                    marca = "error" if x["cumple"] is None else "no cumple"
+                    lineas.append(f"  {marca}: {c['id']} / {x['rubrica']}")
     color = "green" if rep["aprobado"] else "red"
     lineas += [f"[yellow]⚠ {a}[/]" for a in rep.get("advertencias", [])]
     consola.print(Panel("\n".join(lineas), title=rep["resumen"], border_style=color))
@@ -219,6 +228,46 @@ def etiquetar_cmd():
         completo = False
     consola.print("[green]Etiquetado completo.[/]" if completo
                   else "Guardado. Para seguir donde ibas: charter etiquetar")
+
+
+@cli.command("calibrar")
+@click.option("--parte", type=click.Choice(["desarrollo", "prueba"]), default="desarrollo", show_default=True,
+              help="La parte de prueba se corre una sola vez, con el umbral ya escrito.")
+@click.option("--juez", "solo", help="Solo este alias (desarrollo). No guarda el resultado.")
+def calibrar_cmd(parte, solo):
+    """Compara los jueces candidatos con las etiquetas humanas."""
+    from plataforma import calibracion, etiquetado
+
+    def progreso(alias, variante, i, total):
+        if i == total or i % 10 == 0:
+            consola.print(f"  [dim]{alias} · {variante}: {i}/{total}[/]", highlight=False)
+
+    try:
+        res = asyncio.run(calibracion.calibrar(parte, [solo] if solo else None, progreso))
+    except (calibracion.CalibracionInvalida, etiquetado.EtiquetasDesactualizadas) as exc:
+        consola.print(f"[red]{exc}[/]")
+        raise SystemExit(1)
+
+    t = Table(title=f"Calibración del juez · parte de {parte}")
+    for col in ("juez", "corte", "n", "acuerdo", "línea base", "kappa", "IC 95 %", "falsos aprobados", "ilegibles"):
+        t.add_column(col)
+    for alias, r in res["jueces"].items():
+        for corte, m in r["cortes"].items():
+            if m["n"]:
+                ic = m["kappa_ic95"]
+                t.add_row(f"{alias} ({r['modelo']})", corte, str(m["n"]), f"{m['acuerdo']:.0%}", f"{m['linea_base']['acuerdo']:.0%}",
+                          str(m["kappa"]), f"{ic['bajo']} a {ic['alto']}", f"{m['falsos_aprobados']}/{m['malas_segun_persona']}", str(m["ilegibles"]))
+    consola.print(t)
+    c = res["consistencia_humana"]
+    consola.print(f"Consistencia de quien etiquetó: {c['acuerdo']} en {c['n']} repeticiones, kappa {c['kappa']}. Dudosos: {res['dudosos']}.")
+    for alias, r in res["jueces"].items():
+        consola.print(f"{alias}: latencia mediana {r['latencia_mediana_s']} s, p95 {r['latencia_p95_s']} s, costo de referencia US${r['costo_medio_usd']} por veredicto")
+        if s := r.get("sesgos"):
+            a = s["alargar"]
+            consola.print(f"  al alargar cambian {a['cambiaron']}/{a['n']} ({a['a_cumple']} a CUMPLE); al repetir, "
+                          f"{' y '.join(str(x['cambiaron']) for x in s['repetir'])}")
+        if d := r.get("decision"):
+            consola.print(f"  [bold]{d['conclusion']}[/] {'; '.join(d['motivos'])}")
 
 
 @cli.command()
