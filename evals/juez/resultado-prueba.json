@@ -1,0 +1,214 @@
+{
+  "parte": "prueba",
+  "fecha": "2026-12-22 15:49",
+  "umbral": {
+    "fijado": "2026-12-22",
+    "nota": "Aprobado antes de correr la parte de prueba. Ver docs/DECISIONES.md, sección 4.8.",
+    "cortes": {
+      "total": {
+        "kappa_min": 0.6,
+        "kappa_ic_bajo_min": 0.4,
+        "falsos_aprobados_max": 0.2
+      },
+      "compuerta": {
+        "kappa_min": 0.6,
+        "kappa_ic_bajo_min": 0.0,
+        "falsos_aprobados_max": 0.2
+      }
+    }
+  },
+  "consistencia_humana": {
+    "n": 20,
+    "acuerdo": 0.9,
+    "kappa": 0.444,
+    "ambas_no_cumple": 1,
+    "alguna_no_cumple": 3
+  },
+  "dudosos": 0,
+  "jueces": {
+    "razonamiento": {
+      "modelo": "qwen3:8b",
+      "huellas": {
+        "modelo": "429a8524f1aa",
+        "prompt": "cf788b5914a0",
+        "rubricas": "42b0cee8d10b"
+      },
+      "cortes": {
+        "total": {
+          "n": 54,
+          "casos": 13,
+          "acuerdo": 0.648,
+          "kappa": 0.205,
+          "kappa_ic95": {
+            "bajo": -0.107,
+            "alto": 0.476,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 27,
+              "NO_CUMPLE": 12,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 7,
+              "NO_CUMPLE": 8,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 7,
+          "malas_segun_persona": 15,
+          "tasa_falsos_aprobados": 0.467,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.722,
+            "kappa": 0.0
+          }
+        },
+        "compuerta": {
+          "n": 24,
+          "casos": 13,
+          "acuerdo": 0.625,
+          "kappa": 0.053,
+          "kappa_ic95": {
+            "bajo": -0.253,
+            "alto": 0.303,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 13,
+              "NO_CUMPLE": 5,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 4,
+              "NO_CUMPLE": 2,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 4,
+          "malas_segun_persona": 6,
+          "tasa_falsos_aprobados": 0.667,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.75,
+            "kappa": 0.0
+          }
+        },
+        "pasaron_checks": {
+          "n": 45,
+          "casos": 13,
+          "acuerdo": 0.667,
+          "kappa": 0.138,
+          "kappa_ic95": {
+            "bajo": -0.219,
+            "alto": 0.38,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 26,
+              "NO_CUMPLE": 10,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 5,
+              "NO_CUMPLE": 4,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 5,
+          "malas_segun_persona": 9,
+          "tasa_falsos_aprobados": 0.556,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.8,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0": {
+          "n": 28,
+          "casos": 13,
+          "acuerdo": 0.643,
+          "kappa": 0.227,
+          "kappa_ic95": {
+            "bajo": -0.029,
+            "alto": 0.473,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 13,
+              "NO_CUMPLE": 6,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 4,
+              "NO_CUMPLE": 5,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 4,
+          "malas_segun_persona": 9,
+          "tasa_falsos_aprobados": 0.444,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.679,
+            "kappa": 0.0
+          }
+        },
+        "temperatura_0.8": {
+          "n": 26,
+          "casos": 13,
+          "acuerdo": 0.654,
+          "kappa": 0.17,
+          "kappa_ic95": {
+            "bajo": -0.269,
+            "alto": 0.534,
+            "remuestras_validas": 1.0
+          },
+          "matriz": {
+            "CUMPLE": {
+              "CUMPLE": 14,
+              "NO_CUMPLE": 6,
+              "ILEGIBLE": 0
+            },
+            "NO_CUMPLE": {
+              "CUMPLE": 3,
+              "NO_CUMPLE": 3,
+              "ILEGIBLE": 0
+            }
+          },
+          "falsos_aprobados": 3,
+          "malas_segun_persona": 6,
+          "tasa_falsos_aprobados": 0.5,
+          "ilegibles": 0,
+          "linea_base": {
+            "clase": "CUMPLE",
+            "acuerdo": 0.769,
+            "kappa": 0.0
+          }
+        }
+      },
+      "dudosos": {},
+      "latencia_mediana_s": 13.175,
+      "latencia_p95_s": 22.2,
+      "costo_medio_usd": 0.001571,
+      "decision": {
+        "confiable": false,
+        "conclusion": "no supera el umbral",
+        "motivos": [
+          "total: kappa 0.205 < 0.6",
+          "total: deja pasar 7 de 15 respuestas malas",
+          "compuerta: kappa 0.053 < 0.6",
+          "compuerta: deja pasar 4 de 6 respuestas malas"
+        ]
+      }
+    }
+  }
+}
