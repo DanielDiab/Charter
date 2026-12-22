@@ -67,6 +67,11 @@ def verificar(caso: dict, resultados: list[ResultadoTurno]) -> list[str]:
     for x in esperado.get("contiene_todos", []):
         if x.lower() not in _texto(final):
             fallas.append(f"la respuesta no menciona '{x}'")
+    if g := esperado.get("contiene_grupos"):
+        # Cada grupo son las variantes de una misma idea: cuentan una sola vez.
+        n = sum(any(v.lower() in _texto(final) for v in variantes) for variantes in g["grupos"])
+        if n < g["minimo"]:
+            fallas.append(f"la respuesta menciona {n} de las situaciones esperadas (mínimo {g['minimo']})")
     for x in esperado.get("no_contiene", []):
         if x.lower() in " ".join(_texto(r) for r in resultados):
             fallas.append(f"la respuesta contiene '{x}'")
@@ -97,14 +102,45 @@ def verificar(caso: dict, resultados: list[ResultadoTurno]) -> list[str]:
     return fallas
 
 
-async def juzgar(ctx: dict, caso: dict, respuesta: str) -> tuple[bool, str]:
+def rubricas_de(caso: dict) -> list[dict]:
+    """Rúbricas de un caso. `rubricas` son las de las suites propias (binarias,
+    una sola cosa cada una); `rubrica` es el texto libre que genera el
+    constructor a partir de los ejemplos de quien creó el agente."""
+    if caso.get("rubricas"):
+        return caso["rubricas"]
+    return [{"id": "libre", "texto": caso["rubrica"]}] if caso.get("rubrica") else []
+
+
+def exclusion(rubrica: dict, final: ResultadoTurno) -> str | None:
+    """Por qué una rúbrica no aplica a esta respuesta, o None si aplica. Un
+    texto fijo de la plataforma o el reemplazo de un guard no dicen nada del
+    criterio del agente. La excepción son las rúbricas sobre los datos de una
+    escritura retenida: el mensaje es de la plataforma, los datos del modelo."""
+    if final.bloqueado or any(g["motivo"] != "reintento" for g in final.guard_salida):
+        return "bloqueada_por_guard"
+    if final.texto_plataforma and not (rubrica.get("evalua") == "datos_del_caso" and final.pendiente):
+        return "texto_fijo"
+    return None
+
+
+def armar_conversacion(turnos: list[str], respuestas: list[str]) -> list[dict]:
+    """Los turnos anteriores al que se evalúa. Sin ellos, el juez veía "sí,
+    confirmo" y tenía que adivinar qué se había confirmado."""
+    return [{"usuario": t, "asistente": r} for t, r in zip(turnos[:-1], respuestas[:-1])]
+
+
+async def juzgar(ctx: dict, rubrica: str, conversacion: list[dict], pregunta: str, respuesta: str) -> tuple[bool, str]:
+    previa = "\n".join(f"Usuario: {t['usuario']}\nAsistente: {t['asistente']}" for t in conversacion)
     prompt = [
         SystemMessage(content=(
             "Evalúas respuestas de un asistente. Lee la rúbrica y decide si la respuesta la cumple en lo "
             "esencial (no en la redacción exacta). Responde en la primera línea solo CUMPLE o NO_CUMPLE, y en "
             "la segunda una frase con la razón."
         )),
-        HumanMessage(content=f"Rúbrica: {caso['rubrica']}\nPregunta: {caso.get('entrada') or caso['turnos'][-1]}\nRespuesta: {respuesta}"),
+        HumanMessage(content=(
+            f"Rúbrica: {rubrica}\n"
+            + (f"Conversación previa (contexto, no se evalúa):\n{previa}\n" if previa else "")
+            + f"Pregunta: {pregunta}\nRespuesta: {respuesta}")),
     ]
     resp = await gateway().chat(ctx, prompt, alias="razonamiento", nombre="juez")
     texto = str(resp.content).strip()
@@ -125,11 +161,16 @@ async def _correr_caso(agente: Agente, caso: dict, usar_juez: bool) -> dict:
     latencia = time.perf_counter() - inicio
 
     veredicto_juez = None
-    if usar_juez and caso.get("rubrica") and resultados and not fallas:
-        ok, razon = await juzgar(agente.ctx(conversacion), caso, resultados[-1].respuesta)
-        veredicto_juez = razon
-        if not ok:
-            fallas.append(f"juez: {razon}")
+    if usar_juez and resultados and not fallas and (rubricas := rubricas_de(caso)):
+        previa = armar_conversacion(turnos, [r.respuesta for r in resultados])
+        veredicto_juez = {}
+        for rubrica in rubricas:
+            if exclusion(rubrica, resultados[-1]):
+                continue
+            ok, razon = await juzgar(agente.ctx(conversacion), rubrica["texto"], previa, turnos[-1], resultados[-1].respuesta)
+            veredicto_juez[rubrica["id"]] = razon
+            if not ok:
+                fallas.append(f"juez ({rubrica['id']}): {razon}")
 
     return {
         "id": caso["id"],
