@@ -20,10 +20,15 @@ import time
 from pathlib import Path
 
 from plataforma.config import EVALS
-from plataforma.ejemplos import SEMILLA, huella_ejemplo, leer_jsonl
+from plataforma.ejemplos import huella_ejemplo, leer_jsonl
 
 RUTA_ETIQUETAS = EVALS / "juez" / "etiquetas.jsonl"
 REPETICIONES = 20
+# Hubo un primer etiquetado completo, que está en etiquetas-ronda-descartada.jsonl.
+# Se descartó antes de correr ningún juez porque la persona no fue consistente
+# consigo misma (15 de 20 repeticiones, kappa -0,09, ningún "no cumple"
+# repetido). Se repite entero, y con otro orden para que no guíe la memoria.
+SEMILLA_ORDEN = 20261223
 TECLAS = {"c": "CUMPLE", "n": "NO_CUMPLE", "d": "DUDOSO"}
 
 
@@ -48,7 +53,7 @@ def orden(ejemplos: list[dict], ronda: int) -> list[dict]:
     """El mismo orden en cada sesión, para poder retomar. No depende del orden del archivo."""
     porid = {e["id"]: e for e in ejemplos if not e["excluido"]}
     ids = sorted(porid)
-    azar = random.Random(SEMILLA + ronda)
+    azar = random.Random(SEMILLA_ORDEN * 10 + ronda)
     ids = azar.sample(ids, min(REPETICIONES, len(ids))) if ronda == 2 else azar.sample(ids, len(ids))
     return [porid[i] for i in ids]
 
