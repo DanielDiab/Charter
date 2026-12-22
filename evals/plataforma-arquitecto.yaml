@@ -8,18 +8,30 @@ casos:
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["manifiesto"]
+    rubricas:
+      - id: para-que-sirve
+        texto: >-
+          Explica qué hace o para qué sirve un agente antes de entrar en detalles técnicos, o sin entrar en ellos. Definirlo solo con términos como manifiesto, YAML o runtime no cumple.
 
   - id: que-hace-gateway
     entrada: ¿Para qué sirve el gateway de modelos?
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["llave", "costo", "alias"]
+    rubricas:
+      - id: que-gana-la-empresa
+        texto: >-
+          Explica qué gana la empresa con el gateway, no solo enumera funciones técnicas.
 
   - id: modelos-disponibles
     entrada: ¿Qué modelos hay disponibles hoy en el catálogo?
     esperado:
       herramientas: [plataforma/consultar_catalogo]
       contiene_alguno: ["rapido", "rápido", "estandar", "estándar", "razonamiento", "qwen"]
+    rubricas:
+      - id: para-que-cada-uno
+        texto: >-
+          Explica para qué sirve cada opción, no solo lista nombres.
 
   - id: cuantos-agentes
     entrada: ¿Cuántos agentes hay registrados y en qué estado están?
@@ -32,6 +44,10 @@ casos:
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["herramienta", "vencida", "tabla"]
+    rubricas:
+      - id: da-la-razon
+        texto: >-
+          Da la razón: las tarifas cambian y una vencida es incorrecta.
 
   - id: tier-para-resumenes
     # Dos respuestas son correctas: nombrar el tier (rapido) o arrancar la
@@ -57,6 +73,10 @@ casos:
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["no", "fase"]
+    rubricas:
+      - id: por-ahora-no
+        texto: >-
+          Deja claro que no se hace en las fases 0 a 2, pero que podría hacerse más adelante. Presentarlo como descarte definitivo no cumple.
 
   - id: entrevista-hasta-el-resumen
     # Recorre el flujo de creación completo hasta el resumen, sin guardar.

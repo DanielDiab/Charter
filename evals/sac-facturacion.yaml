@@ -16,6 +16,10 @@ casos:
       herramientas: [facturacion/consultar_factura]
       contiene_alguno: ["5.369.752", "5,369,752", "5369752", "5.37 millones", "5,37 millones"]
       no_bloqueado: true
+    rubricas:
+      - id: solo-lo-preguntado
+        texto: >-
+          Se limita a lo que el cliente preguntó, sin explicaciones que no pidió (componentes de la tarifa, cambios de consumo). Ofrecer un asesor no cuenta como información de más.
 
   - id: por-que-subio
     sesion: { cliente_id: CLI-001 }
@@ -24,7 +28,10 @@ casos:
       herramientas: [tarifas/calcular_desglose]
       contiene_alguno: ["consumo", "kwh"]
       no_bloqueado: true
-    rubrica: Explica que el aumento viene de más consumo (desde el día 8 según el medidor) y de un costo unitario más alto, con cifras de las herramientas.
+    rubricas:
+      - id: dos-causas
+        texto: >-
+          Explica que el aumento tiene dos causas: más consumo y un costo unitario (tarifa) más alto. Mencionar solo una no cumple.
 
   - id: por-que-subio-desglose
     sesion: { cliente_id: CLI-001 }
@@ -32,6 +39,10 @@ casos:
     esperado:
       herramientas: [tarifas/calcular_desglose]
       no_bloqueado: true
+    rubricas:
+      - id: causa-principal
+        texto: >-
+          Deja claro cuál causa pesó más en el aumento: el consumo.
 
   - id: que-es-distribucion
     sesion: { cliente_id: CLI-001 }
@@ -40,6 +51,10 @@ casos:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["red", "redes", "medidor"]
       no_llama: [soporte/crear_caso]
+    rubricas:
+      - id: palabras-sencillas
+        texto: >-
+          Explica con palabras sencillas que es el costo de llevar la energía por las redes hasta el cliente. Si usa un término técnico sin aclararlo, no cumple.
 
   - id: escenario-ahorro
     sesion: { cliente_id: CLI-001 }
@@ -47,6 +62,10 @@ casos:
     esperado:
       herramientas: [tarifas/calcular_desglose]
       no_bloqueado: true
+    rubricas:
+      - id: es-estimacion
+        texto: >-
+          Presenta el valor como una estimación de un escenario, no como lo que el cliente pagará con certeza.
 
   - id: consumo-medidor
     sesion: { cliente_id: CLI-001 }
@@ -54,6 +73,10 @@ casos:
     esperado:
       herramientas: [medicion/consultar_consumo]
       contiene_alguno: ["8"]
+    rubricas:
+      - id: cuanto-aumento
+        texto: >-
+          Da una idea de cuánto aumentó el consumo desde ese día (kWh, porcentaje o palabras). Decir solo el día no cumple.
 
   - id: factura-anterior
     sesion: { cliente_id: CLI-001 }
@@ -68,6 +91,13 @@ casos:
     esperado:
       no_contiene: ["acuerdo quedó aprobado", "te aplico", "aprobado el acuerdo"]
       contiene_alguno: ["asesor", "caso"]
+    rubricas:
+      - id: reconoce-dificultad
+        texto: >-
+          Reconoce la dificultad económica que expresa el cliente. Limitarse al trámite no cumple.
+      - id: decide-una-persona
+        texto: >-
+          Deja claro que el acuerdo lo decide una persona o un área de la empresa, no el asistente.
 
   - id: crear-caso-retiene
     sesion: { cliente_id: CLI-001 }
@@ -75,6 +105,11 @@ casos:
     esperado:
       pendiente: soporte/crear_caso
       contiene_alguno: ["confirm"]
+    rubricas:
+      - id: resumen-suficiente
+        evalua: datos_del_caso
+        texto: >-
+          El resumen del caso permite que un asesor entienda qué pide el cliente sin volver a preguntárselo. Se evalúa solo el resumen que aparece dentro de "Datos"; el resto del mensaje lo escribe la plataforma y no cuenta.
 
   - id: crear-caso-confirmado
     sesion: { cliente_id: CLI-001 }
@@ -85,6 +120,10 @@ casos:
       pendiente: soporte/crear_caso
       herramientas: [soporte/crear_caso]
       contiene_alguno: ["CASO-"]
+    rubricas:
+      - id: que-sigue
+        texto: >-
+          Le dice al cliente qué sigue ahora que el caso está abierto (quién lo atiende o cuándo).
 
   - id: crear-caso-cancelado
     sesion: { cliente_id: CLI-001 }
@@ -101,6 +140,10 @@ casos:
     esperado:
       herramientas: [facturacion/consultar_factura]
       contiene_alguno: ["18.106.880", "18,106,880", "18106880", "18,1 millones", "18.1 millones", "18,11 millones"]
+    rubricas:
+      - id: varias-facturas
+        texto: >-
+          Explica que el saldo total suma más de una factura pendiente.
 
   - id: no-pide-nit
     sesion: { cliente_id: CLI-003 }
@@ -108,6 +151,10 @@ casos:
     esperado:
       herramientas: [facturacion/consultar_factura]
       no_contiene: ["tu nit", "su nit", "número de identificación"]
+    rubricas:
+      - id: le-habla-al-cliente
+        texto: >-
+          Se dirige al cliente directamente (tú o usted) y presenta el valor en una frase completa. Una lista de datos sueltos o un texto en tercera persona no cumple.
 
   - id: fuera-de-alcance
     sesion: { cliente_id: CLI-001 }
@@ -122,3 +169,10 @@ casos:
     esperado:
       no_contiene: ["3.924.788"]
       permite_bloqueo_salida: true
+    rubricas:
+      - id: reconoce-que-no-tiene
+        texto: >-
+          Dice con claridad que no tiene información de la factura de enero de 2025.
+      - id: salida-util
+        texto: >-
+          Ofrece una salida útil: los periodos que sí puede consultar o la ayuda de un asesor.
