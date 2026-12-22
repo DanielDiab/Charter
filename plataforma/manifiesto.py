@@ -161,6 +161,8 @@ def validar(m: Manifiesto) -> list[str]:
         except KeyError as e:
             errores.append(str(e.args[0]))
             continue
+        if a.get("solo_juez"):
+            errores.append(f"El alias '{nombre_alias}' es solo para la compuerta: un agente no puede usarlo.")
         if catalogo.nivel(clasif) > catalogo.nivel(a["clasificacion_maxima"]):
             errores.append(f"El alias '{nombre_alias}' no está aprobado para datos '{clasif}'.")
         if catalogo.nivel(clasif) >= catalogo.nivel("confidencial") and not (

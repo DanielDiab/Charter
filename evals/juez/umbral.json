@@ -1,0 +1,16 @@
+{
+  "fijado": "2026-12-22",
+  "nota": "Aprobado antes de correr la parte de prueba. Ver docs/DECISIONES.md, sección 4.8.",
+  "cortes": {
+    "total": {
+      "kappa_min": 0.6,
+      "kappa_ic_bajo_min": 0.4,
+      "falsos_aprobados_max": 0.2
+    },
+    "compuerta": {
+      "kappa_min": 0.6,
+      "kappa_ic_bajo_min": 0.0,
+      "falsos_aprobados_max": 0.2
+    }
+  }
+}

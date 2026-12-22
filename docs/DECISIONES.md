@@ -259,6 +259,34 @@ herramienta entrega en su `resumen`.
   topes se calibraron con mediciones: una entrevista completa con el
   Arquitecto cuesta alrededor de US$0,05 de referencia, y su tope es de 0,15.
 
+### 4.8 El juez decide solo si demuestra que coincide con una persona
+
+El juez LLM evalúa lo que el código no puede: si una explicación está completa,
+si es clara, si el agente reconoce lo que no sabe. Pero también se equivoca.
+Antes de dejarlo aprobar o bloquear, lo comparo con etiquetas humanas sobre 94
+respuestas reales de los agentes (`evals/juez/`).
+
+**Umbral, escrito antes de correr la parte de prueba (22 de diciembre de 2026).**
+Un juez es confiable solo si cumple todo esto en la parte de prueba (13 casos,
+54 respuestas):
+
+| Grupo | Kappa | Límite inferior del IC 95 % | Respuestas malas que deja pasar |
+|---|---|---|---|
+| Total | ≥ 0,60 | ≥ 0,40 | ≤ 20 % |
+| Compuerta (temperatura 0 y checks pasados) | ≥ 0,60 | ≥ 0 | ≤ 20 % |
+
+- El grupo "compuerta" es lo que el juez ve de verdad: los agentes corren con
+  temperatura 0 y el juez solo mira respuestas que pasaron los checks.
+- Su límite inferior es menos exigente porque son 24 respuestas y solo 6 malas.
+- Si la kappa alcanza pero el intervalo es demasiado ancho, la conclusión es
+  "no concluyente". Igual que si no supera el umbral, el juez queda
+  informativo: aparece en el reporte, pero no aprueba ni bloquea.
+
+Comprobé el umbral con una simulación que usa la cantidad de etiquetas de cada
+clase, pero ningún veredicto. Un juez que acierta el 95 % lo supera el 97 % de
+las veces; uno que acierta el 90 %, el 76 %; uno que detecta el 70 % de las malas
+y el 80 % de las buenas, el 6 %; uno que aprueba todo, nunca.
+
 ## 5. Resultados de la compuerta
 
 Corrida completa desde un estado limpio (`rm -rf .estado` y `charter iniciar`), 3
