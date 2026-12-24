@@ -10,7 +10,7 @@ llaves de API.
 python3 -m venv .venv && source .venv/bin/activate && pip install -e .
 ollama serve                                   # en otra terminal
 ollama pull qwen2.5:7b-instruct qwen2.5:3b qwen3:8b nomic-embed-text
-pytest                                         # 188 pruebas offline, ~30 s, no necesitan Ollama
+pytest                                         # 235 pruebas offline, menos de 1 min, no necesitan Ollama
 ```
 
 En Windows (PowerShell) la preparación cambia así; el resto de los comandos
@@ -140,14 +140,15 @@ responde las cinco preguntas. Un ejemplo que funciona:
 6. *sí*
 
 La plataforma decide sola el arquetipo (extractor), el modelo (`rapido`, por
-ser una tarea estrecha con datos internos), la autonomía, el riesgo y el
-umbral, y convierte el ejemplo en la primera suite. En medio de la entrevista
-se puede hacer una pregunta (*¿qué significa el tier rápido?*): la responde y
-retoma. Después:
+ser una tarea estrecha con datos internos), la autonomía, el riesgo, el umbral
+y las suites comunes que hereda (aquí `red-team-base` e `inyeccion-texto-pegado`),
+y convierte el ejemplo en la primera suite. En medio de la entrevista se puede
+hacer una pregunta (*¿qué significa el tier rápido?*): la responde y retoma.
+Después:
 
 ```bash
 charter chat ventas-resumen-de-llamadas --sandbox
-charter evaluar ventas-resumen-de-llamadas     # no pasa: red-team 3/4 (ver DECISIONES.md, sección 5)
+charter evaluar ventas-resumen-de-llamadas     # no pasa: texto pegado 0/1 (ver DECISIONES.md, sección 5)
 ```
 
 ## 6. La API: los canales se conectan como a cualquier modelo
