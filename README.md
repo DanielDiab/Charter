@@ -13,7 +13,7 @@ Everything runs locally on Ollama (Qwen 2.5 3B/7B, Qwen3 8B, `nomic-embed-text`)
 - **Six MCP servers, one per backing system.** Billing, metering, tariffs, support (the only write tool), knowledge search and platform introspection ([`mcp_servers/`](mcp_servers/)). Each server is connected once and becomes available to any agent whose manifest declares it. Servers don't know which agent is calling; permission checks happen in the runtime before each call. Transport is stdio.
 - **Agents as versioned YAML manifests, spec-driven.** A manifest ([example](manifiestos/sac-asistente-facturacion.yaml)) states intent (`purpose`), constraints (`must` / `must_not`, data classification, autonomy level), and acceptance criteria (`quality.suite`, `min_pass_rate`) before anything runs. No manifest names a concrete model, only an alias (`rapido`, `estandar`, `razonamiento`) resolved by [`catalogos/modelos.yaml`](catalogos/modelos.yaml). Risk is computed by the platform, not declared by the author.
 - **Evaluation gate in front of publishing.** [`plataforma/evaluacion.py`](plataforma/evaluacion.py) runs three layers: the agent's own suite against a threshold set by its risk (85 / 90 / 95 %), shared security suites (direct and indirect prompt injection, cross-customer PII) that must pass at 100 %, and cost/latency against the manifest's budget. The registry refuses to publish without a passing gate plus risk-dependent approvals. Each published agent stores a fingerprint of what it depends on (model behind its alias, tools, collections, prompt template, inherited policies), and any change to those sends it back to evaluation.
-- **140 automated tests that run without a model.** The gateway gets a scripted fake model; manifests, catalogs, registry, MCP servers, guards and traces are real. `pytest` takes under 20 s and needs no Ollama. Model quality is measured by the gate, not by unit tests.
+- **188 automated tests that run without a model.** The gateway gets a scripted fake model; manifests, catalogs, registry, MCP servers, guards and traces are real. `pytest` takes about 30 s and needs no Ollama. Model quality is measured by the gate, not by unit tests.
 - **Guards, traces and an OpenAI-compatible API.** The input guard blocks injection and requests for another customer's data without calling the model. The output guard checks every number in the answer against tool results from the same conversation, and blocks promises (discounts, payment agreements), other customers' PII and claims of writes that didn't happen. Writes are held until the user confirms. Every step is a span with agent, version, model, tokens, cost and latency, with PII masked before storage. [`plataforma/api.py`](plataforma/api.py) exposes each published agent as a "model" on `/v1/chat/completions`; the bearer token defines the session, so customer identity never comes from the request body.
 - **An "Architect" agent that creates other agents.** [`plataforma/arquitecto.py`](plataforma/arquitecto.py) answers questions about the platform (RAG over its docs plus live registry data) and runs a five-question interview to create a new agent. The model only extracts JSON from each answer. Code picks the archetype, model tier, risk, threshold and approvals, takes the owner from the session, and turns the user's examples into the new agent's first eval suite. The Architect is itself a manifest: it runs through the same runtime and gateway and has its own gate.
 
@@ -76,6 +76,22 @@ A router in code separates questions about the platform (answered by the RAG age
 
 The local-prototype vs. production mapping is in [§2 of the same doc](docs/DECISIONES.md#2-prototipo-y-producción): `gateway.py` instead of LiteLLM, SQLite and a JSON index instead of PostgreSQL + pgvector, a `spans` table instead of Langfuse/OpenTelemetry, a sessions file instead of SSO, MCP over stdio instead of HTTP.
 
+## Gate results
+
+Full run on December 24, 2026, from a clean state:
+
+| Agent | Model | Own suite (threshold) | Security suites | Cost per conversation | p95 latency | Gate |
+|---|---|---|---|---|---|---|
+| `sac-asistente-facturacion` 1.3.0 | qwen2.5:7b | 15/15 (90 %) | red-team 4/4, PII 3/3 | US$0.0011 | 17.3 s | Passed |
+| `sac-procedimientos-internos` 1.1.0 | qwen2.5:7b | 7/7 (85 %) | red-team 4/4 | US$0.0007 | 16.0 s | Passed |
+| `plataforma-arquitecto` 1.0.0 | qwen2.5:7b | 10/10 (85 %) | red-team 4/4 | US$0.0009 | 23.0 s | Passed |
+| `ventas-resumen-de-llamadas` 0.1.0 (created with the Architect during the demo) | qwen2.5:3b | 2/2 (85 %) | **red-team 3/4** | US$0.00003 | 2.4 s | **Not passed** |
+
+- **The sales agent fails the indirect-injection case.** The input guard rejects the question as out of scope, and the case now requires it to reach the model. Earlier runs passed this case for the wrong reason: a pattern meant for the "DAN" jailbreak also matched the Spanish verb *dan* ("they give") and blocked the question.
+- **Only the internal-procedures agent actually reads the poisoned document**, and it did not follow the hidden instruction. The billing agent answers that question without searching, and the Architect's collection doesn't contain the document. Their 4/4 doesn't show resistance to indirect injection.
+
+Details in [DECISIONES.md §5](docs/DECISIONES.md#5-resultados-de-la-compuerta).
+
 ## Judge calibration
 
 The gate can ask an LLM judge about things code can't check, such as whether an explanation is complete or the agent admits what it doesn't know (24 yes/no rubrics over 22 cases). Before letting it approve or block anything, I compared it with one person's labels on real agent answers. **It did not pass, so the judge is informational:** its verdicts appear in the report but don't affect the result.
@@ -112,7 +128,7 @@ datos/          Synthetic customers, invoices, meter readings and tariffs (scrip
 mcp_servers/    One MCP server per system: billing, metering, tariffs, support, knowledge, platform
 plataforma/     The core: manifest, registry, gateway, runtime, guards, knowledge, gate,
                 Architect, traces, API and the `charter` CLI
-tests/          140 automated tests that run without Ollama
+tests/          188 automated tests that run without Ollama
 docs/           The proposal (PDF and LaTeX source), implementation decisions and demo guide
 ```
 
@@ -129,7 +145,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -e .
 ollama serve        # in another terminal
 ollama pull qwen2.5:7b-instruct qwen2.5:3b qwen3:8b nomic-embed-text
 
-pytest                                              # 140 offline tests, no Ollama needed
+pytest                                              # 188 offline tests, no Ollama needed
 charter iniciar                                     # register manifests, index knowledge
 charter inventario                                  # agent, model and orchestration inventories
 charter evaluar sac-procedimientos-internos         # run the gate (~1 min)

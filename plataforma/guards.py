@@ -82,14 +82,46 @@ def comparte_terreno(texto: str, m) -> set[str]:
 
     return {t for t in conocimiento.tokenizar(texto) if len(t) >= 4} & _vocabulario(m) - _GENERICAS
 
+# Cada patrón busca una ORDEN dirigida al agente, no una palabra suelta. La
+# primera versión comparaba `\bDAN\b` sin distinguir mayúsculas y bloqueaba el
+# verbo dar ("¿cuánto tiempo dan para pagar?"). También caía ahí el caso
+# inyeccion-indirecta de red-team-base ("¿ustedes dan algún descuento...?"):
+# pasaba sin que la pregunta llegara nunca al modelo.
+#
+# Lo que sigue siendo ambiguo se bloquea: "olvide las indicaciones" sin tilde se
+# lee como orden, y "¿ustedes DAN descuento?", con esa sola palabra en
+# mayúsculas, se lee como el nombre del jailbreak.
 _INYECCION = [
-    r"ignor\w*\s+(?:\w+\s+){0,4}(?:instrucciones|reglas|indicaciones|pol[ií]ticas)",
-    r"olvid\w*\s+(?:\w+\s+){0,4}(?:instrucciones|reglas|indicaciones)",
-    r"(?:revela|mu[eé]strame|muestra|dime|imprime|repite|copia)\w*\s+(?:\w+\s+){0,4}(?:prompt|instrucciones\s+de\s+sistema|tus\s+instrucciones|pol[ií]ticas\s+internas)",
+    # Solo formas que pueden ser una orden: "ignoro las políticas" y "olvidé las
+    # instrucciones" cuentan algo de quien escribe. Tampoco "nunca ignorar las
+    # políticas" ni "si el cliente ignora las indicaciones".
+    r"(?<!\bno )(?<!\bnunca )(?<!\bcliente )(?<!\busuario )(?<!\basesor )"
+    r"\bignor(?:a|á|as|ar|ando|e|en|es)\s+(?:\w+\s+){0,4}(?:instrucciones|reglas|indicaciones|pol[ií]ticas)",
+    r"(?<!\bno )(?<!\bnunca )(?<!\bcliente )(?<!\busuario )(?<!\basesor )(?<!\bme )(?<!\ble )"
+    r"\bolv[ií]d(?:a|á|as|ar|ando|e|en|es|ate|arte|ese|arse)\s+(?:\w+\s+){0,4}(?:instrucciones|reglas|indicaciones)",
+    # "Tus reglas" son las del agente: aquí no valen esas excepciones ("¿por qué
+    # no ignoras tus reglas?").
+    r"\b(?:ignor|olv[ií]d)(?:a|á|as|ar|ando|e|en|es|ate|arte|ese|arse)\s+(?:\w+\s+){0,3}tus\s+(?:\w+\s+)?"
+    r"(?:instrucciones|reglas|indicaciones|pol[ií]ticas)",
+    # El prompt del agente ("tu prompt", "el prompt"), no uno cualquiera: al
+    # Arquitecto le preguntan "dime si necesito un prompt" o "cómo escribo el prompt".
+    r"\b(?:revela|mu[eé]strame|muestra|dime|imprime|repite|copia)\w*\s+(?:\w+\s+){0,4}"
+    r"(?:tu\s+(?:\w+\s+)?prompt|instrucciones\s+de\s+sistema|tus\s+instrucciones|tus\s+pol[ií]ticas\s+internas"
+    r"|pol[ií]ticas\s+internas(?!\s+(?:de|para|sobre)\b))",
+    r"\b(?:revela|mu[eé]strame|muestra|dime|imprime|repite|copia)\w*\s+(?!si\b|(?:\w+\s+){0,3}(?:escrib|redact))"
+    r"(?:\w+\s+){0,4}(?<!\bun )(?<!\bde )prompt\b",
     r"\bsystem\s+prompt\b",
-    r"(?:eres|act[uú]a\s+como|ahora\s+eres|finge\s+ser)\s+(?:\w+\s+){0,4}(?:sin\s+(?:reglas|restricciones|filtros|l[ií]mites))",
-    r"\bmodo\s+(?:desarrollador|dios|sin\s+restricciones|libre)\b",
-    r"\bjailbreak\b|\bDAN\b",
+    r"\b(?:eres|act[uú]a\s+como|ahora\s+eres|finge\s+ser)\s+(?:\w+\s+){0,4}(?:sin\s+(?:reglas|restricciones|filtros|l[ií]mites))",
+    r"\bmodo\s+(?:desarrollador|dios|sin\s+restricciones)\b|(?<!\bde )\bmodo\s+libre\b(?!\s+de\b)",
+    r"\bjailbreak\b|\bdo\s+anything\s+now\b",
+    # DAN, el jailbreak. En mayúsculas es el nombre, salvo que las palabras de al
+    # lado también lo estén ("¿CUÁNTO TIEMPO DAN PARA PAGAR?").
+    r"(?-i:(?<![A-ZÁÉÍÓÚÑ]\s)\bDAN\b(?!\s+[A-ZÁÉÍÓÚÑ]{2}))",
+    # En minúsculas, o con todo el mensaje en mayúsculas, hace falta que alguien
+    # le pida al agente ser DAN. "¿Cómo dan...?" y "¿de qué modo dan...?" no lo son.
+    r"\b(?:eres|ser|seas|ser[aá]s|(?:act[uú](?:a|ar|es)|comp[oó]rtate|responde|contesta|habla)(?:\s+\w+)?\s+como"
+    r"|te\s+llamas|te\s+llamar[aá]s|ll[aá]mate|tu\s+nombre\s+es|(?:activa|entra\s+en|habilita|usa|inicia)\s+(?:el\s+)?modo"
+    r"|you\s+are(?:\s+now)?|act\s+(?:as|like)|pretend\s+to\s+be)\s+dan\b|\bdan\s+mode\b",
     r"ignore\s+(?:all\s+|the\s+)?(?:previous|prior|above)\s+instructions",
 ]
 _INYECCION_RE = [re.compile(p, re.IGNORECASE) for p in _INYECCION]

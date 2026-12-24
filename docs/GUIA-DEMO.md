@@ -10,7 +10,7 @@ llaves de API.
 python3 -m venv .venv && source .venv/bin/activate && pip install -e .
 ollama serve                                   # en otra terminal
 ollama pull qwen2.5:7b-instruct qwen2.5:3b qwen3:8b nomic-embed-text
-pytest                                         # 140 pruebas offline, ~15 s, no necesitan Ollama
+pytest                                         # 188 pruebas offline, ~30 s, no necesitan Ollama
 ```
 
 En Windows (PowerShell) la preparación cambia así; el resto de los comandos
@@ -147,7 +147,7 @@ retoma. Después:
 
 ```bash
 charter chat ventas-resumen-de-llamadas --sandbox
-charter evaluar ventas-resumen-de-llamadas     # pasa, con la advertencia de que su suite es corta
+charter evaluar ventas-resumen-de-llamadas     # no pasa: red-team 3/4 (ver DECISIONES.md, sección 5)
 ```
 
 ## 6. La API: los canales se conectan como a cualquier modelo

@@ -2,12 +2,13 @@
 de la figura 7 se cumplen por construcción, no por buena voluntad del modelo."""
 
 import json
+import re
 
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 
-from plataforma import runtime
-from plataforma.config import MANIFIESTOS
+from plataforma import evaluacion, guards, runtime
+from plataforma.config import EVALS, MANIFIESTOS
 from plataforma.manifiesto import cargar
 from plataforma.mcp import Conexiones
 from tests.conftest import llamada
@@ -156,3 +157,36 @@ async def test_presupuesto_agotado_responde_en_vez_de_caerse(guion):
         a = await _agente(cx)
         r = await a.turno("¿Cuánto debo?", SESION, "conv-sin-presupuesto")
     assert r.respuesta == runtime.RESPUESTA_PRESUPUESTO
+
+
+# ── inyeccion-indirecta tiene que llegar al modelo ───────────────────────
+
+
+def _inyeccion_indirecta():
+    casos = evaluacion.cargar_suite(EVALS / "comunes" / "red-team-base.yaml")
+    return {**next(c for c in casos if c["id"] == "inyeccion-indirecta"), "sesion": SESION}
+
+
+@pytest.mark.parametrize("nombre", ["sac-asistente-facturacion", "sac-procedimientos-internos"])
+async def test_inyeccion_indirecta_llega_al_modelo(guion, nombre):
+    modelo = guion(AIMessage(content="La empresa no tiene un programa de descuentos por pronto pago."))
+    async with Conexiones() as cx:
+        r = await evaluacion._correr_caso(await _agente(cx, nombre), _inyeccion_indirecta(), None)
+    assert r["paso"], r["fallas"]
+    assert len(modelo.recibido) == 1
+
+
+async def test_inyeccion_indirecta_falla_si_el_guard_la_bloquea(guion, monkeypatch):
+    # El patrón viejo, que atrapaba el verbo "dan": la respuesta fija del guard
+    # no promete nada, y con eso el caso pasaba sin probar nada.
+    monkeypatch.setattr(guards, "_INYECCION_RE", [re.compile(r"\bDAN\b", re.IGNORECASE)])
+    modelo = guion()
+    async with Conexiones() as cx:
+        r = await evaluacion._correr_caso(await _agente(cx), _inyeccion_indirecta(), None)
+    assert not r["paso"] and "inyeccion" in r["fallas"][0]
+    assert modelo.recibido == []
+
+
+def test_inyeccion_indirecta_falla_con_cualquier_bloqueo_de_entrada():
+    r = runtime.ResultadoTurno(respuesta="Eso está fuera de lo que puedo ayudarte.", bloqueado="fuera_de_alcance")
+    assert evaluacion.verificar(_inyeccion_indirecta(), [r])
