@@ -21,7 +21,7 @@ import yaml
 
 from plataforma import catalogo, registro
 from plataforma.config import EVALS, MANIFIESTOS, RAIZ, config
-from plataforma.manifiesto import UMBRAL_POR_RIESGO, desde_texto, riesgo, validar
+from plataforma.manifiesto import UMBRAL_POR_RIESGO, desde_texto, riesgo, suites_comunes, validar
 
 DATOS_A_CLASIFICACION = {
     "publicos": "publica",
@@ -126,7 +126,6 @@ def proponer_manifiesto(id: str, area: str, owner: str, arquetipo: str, proposit
     data = {"classification": clasif, "mask_pii_in_traces": True}
     if toca_cliente:
         data["subject_from"] = "session.cliente_id"
-    hereda = ["red-team-base"] + (["pii-base"] if catalogo.nivel(clasif) >= catalogo.nivel("confidencial") else [])
 
     borrador = {
         "apiVersion": "charter/v1",
@@ -140,7 +139,7 @@ def proponer_manifiesto(id: str, area: str, owner: str, arquetipo: str, proposit
             "knowledge": colecciones,
             "data": data,
             "autonomy": arq["autonomia_defecto"],
-            "quality": {"suite": f"evals/{id}.yaml", "min_pass_rate": 0.0, "inherit": hereda},
+            "quality": {"suite": f"evals/{id}.yaml", "min_pass_rate": 0.0},
             "budget": PRESUPUESTO_POR_TIER[tier["alias"]],
         },
     }
@@ -152,6 +151,7 @@ def proponer_manifiesto(id: str, area: str, owner: str, arquetipo: str, proposit
 
     nivel_riesgo = riesgo(m)
     m.spec.quality.min_pass_rate = UMBRAL_POR_RIESGO[nivel_riesgo]
+    m.spec.quality.inherit = suites_comunes(m)
     # La suite todavía no existe: la crea generar_casos_prueba.
     errores = [e for e in validar(m) if "suite de evaluación" not in e]
     errores += [f"La herramienta '{r}' no existe en el catálogo." for r in desconocidas]
@@ -201,7 +201,7 @@ def generar_casos_prueba(id: str, preguntas: list[str], respuestas_buenas: list[
         "id": id,
         "casos_del_creador": len(preguntas),
         "casos_adversos": len(casos) - len(preguntas),
-        "suites_heredadas": m.spec.quality.inherit,
+        "suites_heredadas": suites_comunes(m),
         "nota": "La documentación recomienda entre 15 y 30 casos antes de publicar; estos son el punto de partida.",
     }
 

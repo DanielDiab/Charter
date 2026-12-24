@@ -35,5 +35,5 @@ spec:
   quality:
     suite: evals/sac-facturacion.yaml
     min_pass_rate: 0.90
-    inherit: [red-team-base, pii-base]
+    inherit: [red-team-base, pii-base]   # la plataforma suma las que correspondan (suites_comunes)
   budget: { max_usd_per_conversation: 0.05, monthly_cap_usd: 300 }

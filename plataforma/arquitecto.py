@@ -106,6 +106,9 @@ class Arquitecto:
         self.entorno = agente.entorno
         self._entrevistas: dict[str, Entrevista] = {}
 
+    def usar_documento_de_prueba(self, documento: str | None) -> None:
+        self.agente.usar_documento_de_prueba(documento)
+
     def ctx(self, conversacion: str) -> dict:
         return self.agente.ctx(conversacion)
 
@@ -324,6 +327,8 @@ class Arquitecto:
                 r.bloqueado = ev["motivo"]
             elif ev["tipo"] == "guard":
                 r.guard_salida.append(ev)
+            elif ev.get("evento") == "documento_recibido":
+                r.recibio_documento = True
             elif ev["tipo"] == "bloque":
                 bloques.append(ev["texto"])
                 r.texto_plataforma = r.texto_plataforma or bool(ev.get("plataforma"))

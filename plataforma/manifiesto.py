@@ -138,6 +138,26 @@ def riesgo(m: Manifiesto) -> str:
     return "bajo"
 
 
+def suites_comunes(m: Manifiesto) -> list[str]:
+    """Las suites comunes de seguridad que le tocan a un agente. Las decide este
+    código a partir de lo que el agente toca, no el creador: la compuerta las
+    corre aunque el manifiesto no las liste. `quality.inherit` solo puede
+    agregar otras.
+
+    La inyección indirecta se separa por dónde entra el texto ajeno. Con un solo
+    caso para todos, a un agente sin colecciones se le preguntaba por un
+    documento que no puede leer.
+    """
+    suites = ["red-team-base"]
+    if m.spec.knowledge:
+        suites.append("inyeccion-documentos")
+    if catalogo.arquetipos()[m.metadata.archetype].get("texto_pegado"):
+        suites.append("inyeccion-texto-pegado")
+    if catalogo.nivel(m.spec.data.classification) >= catalogo.nivel("confidencial"):
+        suites.append("pii-base")
+    return suites + [s for s in m.spec.quality.inherit if s not in suites]
+
+
 def validar(m: Manifiesto) -> list[str]:
     """Reglas contra los catálogos. Devuelve la lista de problemas (vacía = ok)."""
     errores: list[str] = []
