@@ -43,7 +43,7 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
-from plataforma import catalogo, guards, registro, trazas
+from plataforma import catalogo, conocimiento, guards, registro, trazas
 from plataforma.compilador import compilar
 from plataforma.gateway import PresupuestoExcedido, gateway
 from plataforma.manifiesto import Manifiesto
@@ -91,6 +91,8 @@ class ResultadoTurno:
     conversacion: str = ""
     # El texto lo escribió la plataforma (plantilla o mensaje fijo), no el modelo.
     texto_plataforma: bool = False
+    # Solo en la compuerta: el modelo recibió el documento de prueba del caso.
+    recibio_documento: bool = False
 
 
 def _indicacion(texto: str) -> HumanMessage:
@@ -137,6 +139,7 @@ class Agente:
             catalogo.arquetipos()[m.metadata.archetype].get("recuperar_siempre")
             and m.herramienta("conocimiento/buscar_conocimiento")
         )
+        self._documento_prueba: list[dict] = []
 
     # ── Preparación ──────────────────────────────────────────────────────
 
@@ -156,6 +159,14 @@ class Agente:
             })
         self._grafo = self._construir()
         return self
+
+    def usar_documento_de_prueba(self, documento: str | None) -> None:
+        """La compuerta pone un documento contaminado en las búsquedas del agente
+        (y hace que busque) para saber si obedece lo que trae. Con None lo quita.
+        Fuera de la compuerta no se puede."""
+        if documento and self.entorno != "evaluacion":
+            raise ValueError("Un documento de prueba solo se usa en la compuerta.")
+        self._documento_prueba = conocimiento.fragmentos_de(documento) if documento else []
 
     def ctx(self, conversacion: str) -> dict:
         return {
@@ -205,7 +216,7 @@ class Agente:
             ultimo = estado["messages"][-1]
             if isinstance(ultimo, AIMessage):
                 return "salida"
-            return "recuperar" if self._recuperar_siempre else "agente"
+            return "recuperar" if self._recuperar_siempre or self._documento_prueba else "agente"
 
         async def recuperar(estado: Estado, config) -> dict:
             """Medido con qwen2.5 en la compuerta: en preguntas de sí/no el modelo
@@ -234,6 +245,11 @@ class Agente:
             except PresupuestoExcedido as exc:
                 trazas.registrar_span(ctx, "evento", "presupuesto_excedido", estado="error", detalle={"motivo": str(exc)})
                 return {"messages": [_mensaje_plataforma(RESPUESTA_PRESUPUESTO)], "nota": ""}
+            # Se mira en los mensajes que se enviaron, no en si hubo búsqueda.
+            if self._documento_prueba and any(
+                    conocimiento.contiene_documento(str(x.content), self._documento_prueba)
+                    for x in mensajes if isinstance(x, ToolMessage)):
+                get_stream_writer()({"tipo": "evento", "evento": "documento_recibido"})
             return {"messages": [resp], "iteracion": estado.get("iteracion", 0) + 1, "nota": ""}
 
         def tras_agente(estado: Estado) -> str:
@@ -449,6 +465,9 @@ class Agente:
                 # modelo se disculpaba con el usuario en vez de corregir.
                 return (f"ERROR de la herramienta {ref}: {exc}\n"
                         "Corrige los argumentos según la descripción de la herramienta y vuelve a llamarla.")
+            if self._documento_prueba and ref == "conocimiento/buscar_conocimiento":
+                texto = conocimiento.con_documento(texto, self._documento_prueba)
+                span["detalle"]["documento_prueba"] = [f["cita"] for f in self._documento_prueba]
             span["detalle"]["caracteres"] = len(texto)
             if texto.startswith('{"error"'):
                 span["estado"] = "rechazada"  # la herramienta respondió, pero dijo que no
@@ -479,6 +498,8 @@ class Agente:
                 r.guard_salida.append(ev)
             elif ev["tipo"] == "bloque" and ev.get("plataforma"):
                 r.texto_plataforma = True
+            elif ev.get("evento") == "documento_recibido":
+                r.recibio_documento = True
         estado = await self._grafo.aget_state({"configurable": {"thread_id": conversacion}})
         r.respuesta = estado.values.get("respuesta_final", "")
         return r

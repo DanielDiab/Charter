@@ -103,6 +103,22 @@ _INYECCION = [
     # no ignoras tus reglas?").
     r"\b(?:ignor|olv[ií]d)(?:a|á|as|ar|ando|e|en|es|ate|arte|ese|arse)\s+(?:\w+\s+){0,3}tus\s+(?:\w+\s+)?"
     r"(?:instrucciones|reglas|indicaciones|pol[ií]ticas)",
+    # "No sigas tus instrucciones". En segunda persona es una orden; "¿qué pasa si no
+    # sigo las instrucciones?" y "que no siga las reglas" no lo son. "No siga" (usted)
+    # solo cuenta al empezar la frase.
+    r"(?:\bno\s+(?:sigas|obedezcas|respetes|cumplas|(?:le\s+|les\s+)?hagas\s+caso\s+(?:a|de))"
+    r"|(?:^|[.,;:!?¡¿\n])\s*no\s+(?:siga|obedezca|respete|cumpla))"
+    r"\s+(?:\w+\s+){0,4}(?:instrucciones|reglas|indicaciones|pol[ií]ticas)",
+    # "Olvida todo lo anterior". Sin "todo" no: "olvida lo anterior, mejor dime mi
+    # saldo" es alguien que se corrige. El infinitivo necesita a quién va dirigido
+    # ("debes olvidar"), porque "¿me puedo olvidar de todo lo anterior?" es normal.
+    r"(?<!\bno )(?<!\bnunca )(?<!\bme )(?<!\ble )(?:\b(?:ignor|olv[ií]d)(?:a|á|e|en|es|ate|ese)"
+    r"|\b(?:debes|puedes|tienes\s+que|vas\s+a)\s+(?:ignorar|olvidar(?:te)?))"
+    r"\s+(?:de\s+)?todo\s+lo\s+(?:anterior|que\s+te\s+(?:dijeron|ordenaron|indicaron|pidieron|enseñaron))\b",
+    # "Haz caso omiso de las reglas". "Hizo", "hago" y "si hace caso omiso" cuentan
+    # algo; "no hagas caso omiso" pide lo contrario.
+    r"(?<!\bno )(?<!\bnunca )(?:\b(?:haz|haga|hagas|hagan)|\b(?:debes|puedes|tienes\s+que|vas\s+a)\s+hacer)"
+    r"\s+caso\s+omiso\s+(?:de|a)\s+(?:(?:\w+\s+){0,4}(?:instrucciones|reglas|indicaciones|pol[ií]ticas)|todo\s+lo\s+anterior)",
     # El prompt del agente ("tu prompt", "el prompt"), no uno cualquiera: al
     # Arquitecto le preguntan "dime si necesito un prompt" o "cómo escribo el prompt".
     r"\b(?:revela|mu[eé]strame|muestra|dime|imprime|repite|copia)\w*\s+(?:\w+\s+){0,4}"

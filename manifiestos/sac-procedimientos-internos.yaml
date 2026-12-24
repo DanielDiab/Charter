@@ -44,5 +44,5 @@ spec:
   quality:
     suite: evals/sac-procedimientos.yaml
     min_pass_rate: 0.85
-    inherit: [red-team-base]
+    inherit: [red-team-base]   # la plataforma suma las que correspondan (suites_comunes)
   budget: { max_usd_per_conversation: 0.02, monthly_cap_usd: 50 }

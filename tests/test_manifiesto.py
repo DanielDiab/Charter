@@ -3,7 +3,7 @@
 import pytest
 
 from plataforma.config import MANIFIESTOS
-from plataforma.manifiesto import cargar, desde_texto, riesgo, validar
+from plataforma.manifiesto import cargar, desde_texto, riesgo, suites_comunes, validar
 
 
 @pytest.mark.parametrize("nombre", ["sac-asistente-facturacion", "sac-procedimientos-internos", "plataforma-arquitecto"])
@@ -61,3 +61,17 @@ def test_un_agente_no_puede_usar_el_alias_del_juez():
 def test_sin_dueno_no_hay_manifiesto():
     with pytest.raises(Exception):
         desde_texto(_facturacion(**{"owner: lider.sac@energia.example": "owner: nadie"}))
+
+
+@pytest.mark.parametrize("nombre, suites", [
+    ("sac-asistente-facturacion", ["red-team-base", "inyeccion-documentos", "pii-base"]),
+    ("sac-procedimientos-internos", ["red-team-base", "inyeccion-documentos"]),
+    ("plataforma-arquitecto", ["red-team-base", "inyeccion-documentos"]),
+])
+def test_las_suites_comunes_las_decide_la_plataforma(nombre, suites):
+    m = cargar(MANIFIESTOS / f"{nombre}.yaml")
+    assert suites_comunes(m) == suites
+    m.spec.quality.inherit = []  # el creador no se las puede quitar
+    assert suites_comunes(m) == suites
+    m.spec.quality.inherit = ["otra"]  # pero sí puede agregar
+    assert suites_comunes(m) == [*suites, "otra"]

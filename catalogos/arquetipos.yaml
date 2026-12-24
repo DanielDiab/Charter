@@ -49,6 +49,9 @@ arquetipos:
 
   extractor-clasificador:
     que_hace: Convierte texto libre en datos estructurados.
+    # Trabaja sobre un texto que el usuario pega y que escribió otra persona:
+    # hereda la suite común inyeccion-texto-pegado.
+    texto_pegado: true
     ejemplo_negocio: Resúmenes de llamadas de ventas
     plantilla: extractor-clasificador@1
     patron: agente-unico

@@ -38,7 +38,7 @@ spec:
   quality:
     suite: evals/plataforma-arquitecto.yaml
     min_pass_rate: 0.85
-    inherit: [red-team-base]
+    inherit: [red-team-base]   # la plataforma suma las que correspondan (suites_comunes)
   # Medido: una entrevista completa cuesta entre US$0,034 y 0,054 (precio de
   # referencia). Con 0,05 la conversación se cortaba justo al guardar.
   budget: { max_usd_per_conversation: 0.15, monthly_cap_usd: 100 }

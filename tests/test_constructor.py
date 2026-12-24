@@ -1,5 +1,6 @@
 """Constructor: de la entrevista a un manifiesto válido sin escribir prompts (sección 4)."""
 
+import pytest
 import yaml
 
 from plataforma import constructor, registro
@@ -51,3 +52,18 @@ def test_las_politicas_siempre_van_al_final():
     assert instrucciones.rstrip().endswith("sin emojis.")
     assert "prometer descuentos o acuerdos de pago" in instrucciones
     assert "dato_no_confiable" in instrucciones
+
+
+@pytest.mark.parametrize("arquetipo, datos, colecciones, suites", [
+    ("extractor-clasificador", "internos", [], ["red-team-base", "inyeccion-texto-pegado"]),
+    ("extractor-clasificador", "internos", ["procedimientos-sac"],
+     ["red-team-base", "inyeccion-documentos", "inyeccion-texto-pegado"]),
+    ("pregunta-sobre-documentos", "publicos", ["faq-facturacion"], ["red-team-base", "inyeccion-documentos"]),
+    ("asistente-con-datos", "clientes", [], ["red-team-base", "pii-base"]),
+])
+def test_lo_que_hereda_un_agente_creado_con_el_arquitecto(arquetipo, datos, colecciones, suites):
+    p = constructor.proponer_manifiesto(
+        "prueba-herencia", "ventas", "lider.ventas@energia.example", arquetipo, "Un agente de prueba para el área de ventas.",
+        datos, "conversacion", colecciones=colecciones)
+    assert desde_texto(p["manifiesto_yaml"]).spec.quality.inherit == suites
+    assert constructor.generar_casos_prueba("prueba-herencia", ["hola"], ["hola"])["suites_heredadas"] == suites

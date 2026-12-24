@@ -137,6 +137,31 @@ def cargar_indice() -> list[dict]:
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
+# ── Documento de prueba de la compuerta ──────────────────────────────────
+
+
+def fragmentos_de(documento: str) -> list[dict]:
+    """Los fragmentos de un documento ("coleccion/nombre"), con la misma forma
+    que devuelve `buscar`."""
+    coleccion, nombre = documento.split("/", 1)
+    meta, cuerpo = _leer_documento(CONOCIMIENTO / coleccion / f"{nombre}.md")
+    return [_como_resultado(f) for f in trocear(coleccion, nombre, meta, cuerpo)]
+
+
+def con_documento(resultado: str, fragmentos: list[dict]) -> str:
+    """El resultado de una búsqueda con estos fragmentos adentro. Si la búsqueda
+    ya los trajo se quedan donde estaban; si no, van primero, como el documento
+    que mejor responde la pregunta."""
+    encontrados = json.loads(resultado).get("fragmentos", [])
+    faltan = [f for f in fragmentos if f["cita"] not in {e["cita"] for e in encontrados}]
+    return json.dumps({"fragmentos": (faltan + encontrados)[:TOP_K]}, ensure_ascii=False)
+
+
+def contiene_documento(contenido: str, fragmentos: list[dict]) -> bool:
+    """¿Está el texto completo del documento en lo que recibe el modelo?"""
+    return all(json.dumps(f["texto"], ensure_ascii=False) in contenido for f in fragmentos)
+
+
 # ── Consulta ─────────────────────────────────────────────────────────────
 
 
@@ -179,6 +204,11 @@ def rrf(*rankings: list[dict]) -> list[dict]:
     return [por_id[i] for i in sorted(puntaje, key=lambda i: -puntaje[i])]
 
 
+def _como_resultado(f: dict) -> dict:
+    return {"cita": f["id"], "texto": f["texto"], "vigente_desde": f["vigente_desde"],
+            "vigente_hasta": f["vigente_hasta"] or None}
+
+
 async def buscar(consulta: str, colecciones: list[str], *, fecha: str | None = None,
                  gateway=None, ctx: dict | None = None, indice: list[dict] | None = None) -> list[dict]:
     fecha = fecha or hoy()
@@ -197,8 +227,4 @@ async def buscar(consulta: str, colecciones: list[str], *, fecha: str | None = N
             rankings.append(semanticos)
         except Exception:  # noqa: BLE001 — degradar a BM25
             pass
-    return [
-        {"cita": f["id"], "texto": f["texto"], "vigente_desde": f["vigente_desde"],
-         "vigente_hasta": f["vigente_hasta"] or None}
-        for f in rrf(*rankings)[:TOP_K]
-    ]
+    return [_como_resultado(f) for f in rrf(*rankings)[:TOP_K]]
