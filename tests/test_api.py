@@ -65,5 +65,5 @@ async def test_el_cliente_sale_del_token(guion):
 async def test_inventarios_por_api():
     async with cliente() as c:
         assert (await c.get("/inventario/agentes")).status_code == 200
-        assert {m["alias"] for m in (await c.get("/inventario/modelos")).json()} == {"rapido", "estandar", "razonamiento"}
+        assert {m["alias"] for m in (await c.get("/inventario/modelos")).json()} == {"rapido", "estandar", "razonamiento", "juez"}
         assert "herramientas" in (await c.get("/inventario/orquestacion")).json()

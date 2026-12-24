@@ -54,6 +54,10 @@ def test_el_agente_pide_alias_no_modelo():
     assert "no existe" in _errores(_facturacion(**{"alias: estandar,": "alias: gpt-5,"}))
 
 
+def test_un_agente_no_puede_usar_el_alias_del_juez():
+    assert "solo para la compuerta" in _errores(_facturacion(**{"alias: estandar,": "alias: juez,"}))
+
+
 def test_sin_dueno_no_hay_manifiesto():
     with pytest.raises(Exception):
         desde_texto(_facturacion(**{"owner: lider.sac@energia.example": "owner: nadie"}))

@@ -13,7 +13,7 @@ Everything runs locally on Ollama (Qwen 2.5 3B/7B, Qwen3 8B, `nomic-embed-text`)
 - **Six MCP servers, one per backing system.** Billing, metering, tariffs, support (the only write tool), knowledge search and platform introspection ([`mcp_servers/`](mcp_servers/)). Each server is connected once and becomes available to any agent whose manifest declares it. Servers don't know which agent is calling; permission checks happen in the runtime before each call. Transport is stdio.
 - **Agents as versioned YAML manifests, spec-driven.** A manifest ([example](manifiestos/sac-asistente-facturacion.yaml)) states intent (`purpose`), constraints (`must` / `must_not`, data classification, autonomy level), and acceptance criteria (`quality.suite`, `min_pass_rate`) before anything runs. No manifest names a concrete model, only an alias (`rapido`, `estandar`, `razonamiento`) resolved by [`catalogos/modelos.yaml`](catalogos/modelos.yaml). Risk is computed by the platform, not declared by the author.
 - **Evaluation gate in front of publishing.** [`plataforma/evaluacion.py`](plataforma/evaluacion.py) runs three layers: the agent's own suite against a threshold set by its risk (85 / 90 / 95 %), shared security suites (direct and indirect prompt injection, cross-customer PII) that must pass at 100 %, and cost/latency against the manifest's budget. The registry refuses to publish without a passing gate plus risk-dependent approvals. Each published agent stores a fingerprint of what it depends on (model behind its alias, tools, collections, prompt template, inherited policies), and any change to those sends it back to evaluation.
-- **85 automated tests that run without a model.** The gateway gets a scripted fake model; manifests, catalogs, registry, MCP servers, guards and traces are real. `pytest` takes under 20 s and needs no Ollama. Model quality is measured by the gate, not by unit tests.
+- **140 automated tests that run without a model.** The gateway gets a scripted fake model; manifests, catalogs, registry, MCP servers, guards and traces are real. `pytest` takes under 20 s and needs no Ollama. Model quality is measured by the gate, not by unit tests.
 - **Guards, traces and an OpenAI-compatible API.** The input guard blocks injection and requests for another customer's data without calling the model. The output guard checks every number in the answer against tool results from the same conversation, and blocks promises (discounts, payment agreements), other customers' PII and claims of writes that didn't happen. Writes are held until the user confirms. Every step is a span with agent, version, model, tokens, cost and latency, with PII masked before storage. [`plataforma/api.py`](plataforma/api.py) exposes each published agent as a "model" on `/v1/chat/completions`; the bearer token defines the session, so customer identity never comes from the request body.
 - **An "Architect" agent that creates other agents.** [`plataforma/arquitecto.py`](plataforma/arquitecto.py) answers questions about the platform (RAG over its docs plus live registry data) and runs a five-question interview to create a new agent. The model only extracts JSON from each answer. Code picks the archetype, model tier, risk, threshold and approvals, takes the owner from the session, and turns the user's examples into the new agent's first eval suite. The Architect is itself a manifest: it runs through the same runtime and gateway and has its own gate.
 
@@ -76,6 +76,29 @@ A router in code separates questions about the platform (answered by the RAG age
 
 The local-prototype vs. production mapping is in [§2 of the same doc](docs/DECISIONES.md#2-prototipo-y-producción): `gateway.py` instead of LiteLLM, SQLite and a JSON index instead of PostgreSQL + pgvector, a `spans` table instead of Langfuse/OpenTelemetry, a sessions file instead of SSO, MCP over stdio instead of HTTP.
 
+## Judge calibration
+
+The gate can ask an LLM judge about things code can't check, such as whether an explanation is complete or the agent admits what it doesn't know (24 yes/no rubrics over 22 cases). Before letting it approve or block anything, I compared it with one person's labels on real agent answers. **It did not pass, so the judge is informational:** its verdicts appear in the report but don't affect the result.
+
+Held-out test split, `qwen3:8b`, run once with the threshold [written beforehand](docs/DECISIONES.md#48-el-juez-decide-solo-si-demuestra-que-coincide-con-una-persona) (kappa ≥ 0.60 and at most 20 % of bad answers approved, plus a floor on the interval):
+
+| Answers | n | Agreement | Always saying "pass" | Cohen's kappa (95 % CI) | Bad answers approved |
+|---|---|---|---|---|---|
+| All | 54 | 64.8 % | 72.2 % | 0.205 (−0.107 to 0.476) | 7 of 15 |
+| What the gate sees (temperature 0, checks passed) | 24 | 62.5 % | 75.0 % | 0.053 (−0.253 to 0.303) | 4 of 6 |
+| Temperature 0 | 28 | 64.3 % | 67.9 % | 0.227 (−0.029 to 0.473) | 4 of 9 |
+| Temperature 0.8 | 26 | 65.4 % | 76.9 % | 0.170 (−0.269 to 0.534) | 3 of 6 |
+
+**Sample:** 94 labeled answers from 22 cases, split by case into development (9 cases, 40 answers) and test (13 cases, 54 answers). Intervals resample whole cases. Repeating an evaluation never changed the verdict; padding an answer with empty courtesies changed 7 of 40.
+
+**Limitations**
+
+- One person labeled everything. On 20 repeated answers they agreed with themselves 18 times (kappa 0.444), so part of the disagreement may come from the labels. A first labeling round was discarded for inconsistency before any judge ran; it is kept in the repo.
+- The sample is small and the customer data is synthetic.
+- The judge is a Qwen model, like the agents. No model from another family was tested, so family bias was not measured. A second Qwen model, `qwen3.5:9b`, was dropped after development.
+
+Data, labels, verdicts and results are in [`evals/juez/`](evals/juez/). `charter etiquetar` runs the labeling and `charter calibrar` the comparison. If the model, prompt or rubrics change, the gate report says the calibration has expired.
+
 ## Repository layout
 
 ```text
@@ -83,12 +106,13 @@ catalogos/      Curated by the AI team: models (aliases), tools, collections,
                 archetypes, instruction templates and inherited policies
 manifiestos/    The agents: one versioned YAML each (borradores/ holds those created with the Architect)
 evals/          Gate suites: one per agent, plus shared security suites (comunes/)
+                and the judge calibration data (juez/)
 conocimiento/   Documents behind the knowledge collections, each with owner and validity dates
 datos/          Synthetic customers, invoices, meter readings and tariffs (scripts/generar_datos.py)
 mcp_servers/    One MCP server per system: billing, metering, tariffs, support, knowledge, platform
 plataforma/     The core: manifest, registry, gateway, runtime, guards, knowledge, gate,
                 Architect, traces, API and the `charter` CLI
-tests/          85 automated tests that run without Ollama
+tests/          140 automated tests that run without Ollama
 docs/           The proposal (PDF and LaTeX source), implementation decisions and demo guide
 ```
 
@@ -105,7 +129,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -e .
 ollama serve        # in another terminal
 ollama pull qwen2.5:7b-instruct qwen2.5:3b qwen3:8b nomic-embed-text
 
-pytest                                              # 85 offline tests, no Ollama needed
+pytest                                              # 140 offline tests, no Ollama needed
 charter iniciar                                     # register manifests, index knowledge
 charter inventario                                  # agent, model and orchestration inventories
 charter evaluar sac-procedimientos-internos         # run the gate (~1 min)

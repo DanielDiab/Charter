@@ -1,0 +1,18 @@
+{
+  "juez": "razonamiento",
+  "modelo": "qwen3:8b",
+  "fecha": "2026-12-22 15:49",
+  "huellas": {
+    "modelo": "429a8524f1aa",
+    "prompt": "cf788b5914a0",
+    "rubricas": "42b0cee8d10b"
+  },
+  "confiable": false,
+  "conclusion": "no supera el umbral",
+  "motivos": [
+    "total: kappa 0.205 < 0.6",
+    "total: deja pasar 7 de 15 respuestas malas",
+    "compuerta: kappa 0.053 < 0.6",
+    "compuerta: deja pasar 4 de 6 respuestas malas"
+  ]
+}

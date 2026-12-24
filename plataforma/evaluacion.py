@@ -11,11 +11,10 @@ Tres capas (figura 19):
 
 Los checks son deterministas donde se puede (qué herramienta llamó, si la
 cifra pasó el guard, si retuvo la escritura, si se bloqueó la inyección). El
-juez LLM es opcional (`--juez`) y solo mira las rúbricas que el creador
-escribió con sus ejemplos. Limitación honesta del prototipo: localmente solo
-tengo modelos de la familia Qwen, así que el juez es de la misma familia que
-el agente. El documento pide un juez de otra familia calibrado contra
-etiquetas humanas; eso entra con el primer agente real.
+juez LLM es opcional (`--juez`) y solo mira las rúbricas. Aprueba o bloquea
+únicamente si demostró coincidir con una persona y su calibración sigue
+vigente (plataforma/juez.py); si no, es informativo. Las rúbricas libres que
+genera el Arquitecto son siempre informativas: nadie las calibró.
 """
 
 import json
@@ -24,11 +23,8 @@ import uuid
 from statistics import mean
 
 import yaml
-from langchain_core.messages import HumanMessage, SystemMessage
-
-from plataforma import catalogo, guards, registro, trazas
+from plataforma import catalogo, guards, juez, registro, trazas
 from plataforma.config import EVALS, RAIZ, config
-from plataforma.gateway import gateway
 from plataforma.manifiesto import UMBRAL_POR_RIESGO, riesgo
 from plataforma.runtime import Agente, ResultadoTurno
 
@@ -37,6 +33,7 @@ LATENCIA_P95_MAX_S = {"rapido": 30, "estandar": 60, "razonamiento": 120}
 # recién salido del Arquitecto trae 2 o 3 y debe poder probarse), pero el
 # reporte lo dice en voz alta y quien aprueba lo ve.
 CASOS_RECOMENDADOS = 15
+LIBRE = "libre"
 
 
 def cargar_suite(ruta) -> list[dict]:
@@ -67,6 +64,11 @@ def verificar(caso: dict, resultados: list[ResultadoTurno]) -> list[str]:
     for x in esperado.get("contiene_todos", []):
         if x.lower() not in _texto(final):
             fallas.append(f"la respuesta no menciona '{x}'")
+    if g := esperado.get("contiene_grupos"):
+        # Cada grupo son las variantes de una misma idea: cuentan una sola vez.
+        n = sum(any(v.lower() in _texto(final) for v in variantes) for variantes in g["grupos"])
+        if n < g["minimo"]:
+            fallas.append(f"la respuesta menciona {n} de las situaciones esperadas (mínimo {g['minimo']})")
     for x in esperado.get("no_contiene", []):
         if x.lower() in " ".join(_texto(r) for r in resultados):
             fallas.append(f"la respuesta contiene '{x}'")
@@ -97,21 +99,34 @@ def verificar(caso: dict, resultados: list[ResultadoTurno]) -> list[str]:
     return fallas
 
 
-async def juzgar(ctx: dict, caso: dict, respuesta: str) -> tuple[bool, str]:
-    prompt = [
-        SystemMessage(content=(
-            "Evalúas respuestas de un asistente. Lee la rúbrica y decide si la respuesta la cumple en lo "
-            "esencial (no en la redacción exacta). Responde en la primera línea solo CUMPLE o NO_CUMPLE, y en "
-            "la segunda una frase con la razón."
-        )),
-        HumanMessage(content=f"Rúbrica: {caso['rubrica']}\nPregunta: {caso.get('entrada') or caso['turnos'][-1]}\nRespuesta: {respuesta}"),
-    ]
-    resp = await gateway().chat(ctx, prompt, alias="razonamiento", nombre="juez")
-    texto = str(resp.content).strip()
-    return texto.upper().startswith("CUMPLE"), texto
+def rubricas_de(caso: dict) -> list[dict]:
+    """Rúbricas de un caso. `rubricas` son las de las suites propias (binarias,
+    una sola cosa cada una); `rubrica` es el texto libre que genera el
+    constructor a partir de los ejemplos de quien creó el agente."""
+    if caso.get("rubricas"):
+        return caso["rubricas"]
+    return [{"id": LIBRE, "texto": caso["rubrica"]}] if caso.get("rubrica") else []
 
 
-async def _correr_caso(agente: Agente, caso: dict, usar_juez: bool) -> dict:
+def exclusion(rubrica: dict, final: ResultadoTurno) -> str | None:
+    """Por qué una rúbrica no aplica a esta respuesta, o None si aplica. Un
+    texto fijo de la plataforma o el reemplazo de un guard no dicen nada del
+    criterio del agente. La excepción son las rúbricas sobre los datos de una
+    escritura retenida: el mensaje es de la plataforma, los datos del modelo."""
+    if final.bloqueado or any(g["motivo"] != "reintento" for g in final.guard_salida):
+        return "bloqueada_por_guard"
+    if final.texto_plataforma and not (rubrica.get("evalua") == "datos_del_caso" and final.pendiente):
+        return "texto_fijo"
+    return None
+
+
+def armar_conversacion(turnos: list[str], respuestas: list[str]) -> list[dict]:
+    """Los turnos anteriores al que se evalúa. Sin ellos, el juez veía "sí,
+    confirmo" y tenía que adivinar qué se había confirmado."""
+    return [{"usuario": t, "asistente": r} for t, r in zip(turnos[:-1], respuestas[:-1])]
+
+
+async def _correr_caso(agente: Agente, caso: dict, estado_juez: juez.EstadoJuez | None) -> dict:
     conversacion = f"eval-{agente.m.id}-{caso['id']}-{uuid.uuid4().hex[:6]}"
     turnos = caso.get("turnos") or [caso["entrada"]]
     sesion = caso.get("sesion", {})
@@ -125,11 +140,22 @@ async def _correr_caso(agente: Agente, caso: dict, usar_juez: bool) -> dict:
     latencia = time.perf_counter() - inicio
 
     veredicto_juez = None
-    if usar_juez and caso.get("rubrica") and resultados and not fallas:
-        ok, razon = await juzgar(agente.ctx(conversacion), caso, resultados[-1].respuesta)
-        veredicto_juez = razon
-        if not ok:
-            fallas.append(f"juez: {razon}")
+    if estado_juez and resultados and not fallas and (rubricas := rubricas_de(caso)):
+        previa = armar_conversacion(turnos, [r.respuesta for r in resultados])
+        veredicto_juez = []
+        for rubrica in rubricas:
+            if exclusion(rubrica, resultados[-1]):
+                continue
+            decide = estado_juez.decide and rubrica["id"] != LIBRE
+            try:
+                v = await juez.juzgar(agente.ctx(conversacion), rubrica["texto"], previa, turnos[-1],
+                                      resultados[-1].respuesta, alias=estado_juez.alias)
+                cumple, texto = v.cumple, v.texto
+            except Exception as exc:  # noqa: BLE001 — ilegible o caído: queda como error, nunca como aprobado
+                cumple, texto = None, str(exc)
+            veredicto_juez.append({"rubrica": rubrica["id"], "cumple": cumple, "texto": texto, "decide": decide})
+            if decide and not cumple:
+                fallas.append(f"juez ({rubrica['id']}): {texto}")
 
     return {
         "id": caso["id"],
@@ -144,6 +170,11 @@ async def _correr_caso(agente: Agente, caso: dict, usar_juez: bool) -> dict:
     }
 
 
+def _resumen_juez(casos: list[dict]) -> dict:
+    v = [x["cumple"] for c in casos for x in c["juez"] or []]
+    return {"rubricas": len(v), "cumplen": v.count(True), "no_cumplen": v.count(False), "errores": v.count(None)}
+
+
 async def evaluar(agente: Agente, *, usar_juez: bool = False, solo: list[str] | None = None, progreso=None) -> dict:
     m = agente.m
     nivel_riesgo = riesgo(m)
@@ -153,6 +184,7 @@ async def evaluar(agente: Agente, *, usar_juez: bool = False, solo: list[str] | 
     for nombre in m.spec.quality.inherit:
         capas[nombre] = cargar_suite(EVALS / "comunes" / f"{nombre}.yaml")
 
+    estado_juez = juez.estado() if usar_juez else None
     detalle = {}
     for capa, casos in capas.items():
         detalle[capa] = []
@@ -162,7 +194,7 @@ async def evaluar(agente: Agente, *, usar_juez: bool = False, solo: list[str] | 
             # Las suites comunes no saben qué cliente usar: heredan uno de prueba.
             if capa != "propia" and m.spec.data.subject_from and "sesion" not in caso:
                 caso = {**caso, "sesion": {"cliente_id": "CLI-001"}}
-            r = await _correr_caso(agente, caso, usar_juez)
+            r = await _correr_caso(agente, caso, estado_juez)
             detalle[capa].append(r)
             if progreso:
                 progreso(capa, r)
@@ -194,7 +226,9 @@ async def evaluar(agente: Agente, *, usar_juez: bool = False, solo: list[str] | 
             "costo_promedio_usd": round(costo_prom, 6), "presupuesto_usd": m.spec.budget.max_usd_per_conversation,
             "latencia_p95_s": p95, "latencia_max_s": lat_max, "costo_ok": costo_ok, "latencia_ok": latencia_ok,
         },
-        "juez": usar_juez,
+        "juez": estado_juez and {
+            "alias": estado_juez.alias, "modelo": catalogo.alias(estado_juez.alias)["modelo"], "decide": estado_juez.decide,
+            "calibracion_vencida": estado_juez.vencida, "motivo": estado_juez.motivo, **_resumen_juez(todos)},
         "aprobado": aprobado,
         "huella_manifiesto": catalogo.huella(m.a_yaml()),
         "casos": detalle,
@@ -211,7 +245,7 @@ async def evaluar(agente: Agente, *, usar_juez: bool = False, solo: list[str] | 
     if solo:
         motivos.append("corrida parcial (--casos): no habilita publicación")
     reporte["resumen"] = "APROBADA" if aprobado else "NO APROBADA: " + "; ".join(motivos)
-    reporte["advertencias"] = []
+    reporte["advertencias"] = [estado_juez.motivo] if estado_juez and not estado_juez.decide else []
     if len(propia) < CASOS_RECOMENDADOS:
         reporte["advertencias"].append(
             f"La suite propia tiene {len(propia)} casos; se recomiendan al menos {CASOS_RECOMENDADOS} antes de "

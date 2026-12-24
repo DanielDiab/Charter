@@ -326,6 +326,7 @@ class Arquitecto:
                 r.guard_salida.append(ev)
             elif ev["tipo"] == "bloque":
                 bloques.append(ev["texto"])
+                r.texto_plataforma = r.texto_plataforma or bool(ev.get("plataforma"))
         r.respuesta = "\n\n".join(bloques)
         return r
 

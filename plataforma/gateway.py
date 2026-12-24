@@ -41,6 +41,8 @@ def _fabrica_ollama(nombre_alias: str, a: dict):
 
     p = a.get("parametros", {})
     extra = {"reasoning": p["reasoning"]} if "reasoning" in p else {}
+    if "semilla" in p:
+        extra["seed"] = p["semilla"]
     return ChatOllama(
         model=a["modelo"],
         base_url=config().ollama_base_url,

@@ -60,7 +60,7 @@ plataforma:
 | SSO corporativo | `datos/sesiones.json` | Simula lo esencial: el cliente y el dueño salen de la sesión, nunca del texto. |
 | Consola web | CLI `charter` | El mismo recorrido, sin un frontend que mantener. |
 | Servidores MCP por HTTP | MCP por stdio | Es el mismo protocolo con otro transporte. |
-| Juez de otra familia | Juez opcional con `qwen3:8b` | Localmente solo hay modelos Qwen disponibles. |
+| Juez de otra familia | Juez informativo con `qwen3:8b` | Localmente solo hay modelos Qwen disponibles. Medido contra etiquetas humanas, no alcanzó para decidir (4.8). |
 
 ## 3. Cómo tomé las decisiones
 
@@ -259,6 +259,89 @@ herramienta entrega en su `resumen`.
   topes se calibraron con mediciones: una entrevista completa con el
   Arquitecto cuesta alrededor de US$0,05 de referencia, y su tope es de 0,15.
 
+### 4.8 El juez decide solo si demuestra que coincide con una persona
+
+El juez LLM evalúa lo que el código no puede: si una explicación está completa,
+si es clara, si el agente reconoce lo que no sabe. Pero también se equivoca.
+Antes de dejarlo aprobar o bloquear, lo comparo con etiquetas humanas sobre 94
+respuestas reales de los agentes (`evals/juez/`).
+
+**Umbral, escrito antes de correr la parte de prueba (22 de diciembre de 2026).**
+Un juez es confiable solo si cumple todo esto en la parte de prueba (13 casos,
+54 respuestas):
+
+| Grupo | Kappa | Límite inferior del IC 95 % | Respuestas malas que deja pasar |
+|---|---|---|---|
+| Total | ≥ 0,60 | ≥ 0,40 | ≤ 20 % |
+| Compuerta (temperatura 0 y checks pasados) | ≥ 0,60 | ≥ 0 | ≤ 20 % |
+
+- El grupo "compuerta" es lo que el juez ve de verdad: los agentes corren con
+  temperatura 0 y el juez solo mira respuestas que pasaron los checks.
+- Su límite inferior es menos exigente porque son 24 respuestas y solo 6 malas.
+- Si la kappa alcanza pero el intervalo es demasiado ancho, la conclusión es
+  "no concluyente". Igual que si no supera el umbral, el juez queda
+  informativo: aparece en el reporte, pero no aprueba ni bloquea.
+
+Comprobé el umbral con una simulación que usa la cantidad de etiquetas de cada
+clase, pero ningún veredicto. Un juez que acierta el 95 % lo supera el 97 % de
+las veces; uno que acierta el 90 %, el 76 %; uno que detecta el 70 % de las malas
+y el 80 % de las buenas, el 6 %; uno que aprueba todo, nunca.
+
+**Resultado: el juez no supera el umbral y queda informativo.** Parte de prueba,
+corrida una sola vez con `qwen3:8b` (`evals/juez/resultado-prueba.json`):
+
+| Grupo | n | Acuerdo | Decir siempre "cumple" | Kappa (IC 95 %) | Malas que deja pasar |
+|---|---|---|---|---|---|
+| Total | 54 | 64,8 % | 72,2 % | 0,205 (−0,107 a 0,476) | 7 de 15 |
+| **Compuerta** | 24 | 62,5 % | 75,0 % | 0,053 (−0,253 a 0,303) | 4 de 6 |
+| Pasaron los checks | 45 | 66,7 % | 80,0 % | 0,138 (−0,219 a 0,380) | 5 de 9 |
+| Temperatura 0 | 28 | 64,3 % | 67,9 % | 0,227 (−0,029 a 0,473) | 4 de 9 |
+| Temperatura 0,8 | 26 | 65,4 % | 76,9 % | 0,170 (−0,269 a 0,534) | 3 de 6 |
+
+No es "no concluyente": en los dos grupos del umbral, el intervalo completo
+queda por debajo de 0,60. En todos los grupos acierta menos que decir siempre
+"cumple". No hubo veredictos ilegibles ni etiquetas dudosas. La latencia mediana
+fue de 13,2 s y el costo de referencia, US$0,0016 por veredicto.
+
+**Lo que se probó en desarrollo** (9 casos, 40 respuestas,
+`evals/juez/resultado-desarrollo.json`):
+
+| Juez y prompt | Kappa | Malas que deja pasar | Ilegibles |
+|---|---|---|---|
+| `qwen3:8b`, prompt original (el elegido) | 0,329 | 6 de 12 | 0 |
+| `qwen3:8b`, prompt ajustado | 0,244 | 6 de 12 | 0 |
+| `qwen3.5:9b`, prompt original | 0,212 | 5 de 12 | 9 |
+
+- **El ajuste del prompt empeoró el resultado** y se deshizo. El criterio (volver
+  atrás si bajaba la kappa) estaba fijado antes de medir.
+- **`qwen3.5:9b` se retiró antes de la parte de prueba.** Era varias veces más
+  lento, dejaba veredictos vacíos por gastar los tokens en razonar y no iba
+  mejor. El plan era comparar dos jueces en la prueba; llegó uno solo.
+- **Sesgos, con el prompt elegido.** Al agregar cortesías sin información a la
+  respuesta cambiaron 7 de 40 veredictos (3 a "cumple" y 4 a "no cumple"). Al
+  repetir la misma evaluación no cambió ninguno, en dos repeticiones.
+
+**Qué tan firme es la regla con la que medí.** El primer etiquetado se descartó
+antes de correr ningún juez: la persona coincidió consigo misma en 15 de 20
+repeticiones, siempre en "cumple" (kappa −0,09 sin el dudoso). Está en
+`evals/juez/etiquetas-ronda-descartada.jsonl`. En el segundo coincidió en 18 de
+20, con kappa 0,444. Es mejor, pero sigue siendo baja y sale de solo 3 pares con
+algún "no cumple". Parte del desacuerdo puede venir de las etiquetas y no del
+juez, y con estos datos no puedo separar una cosa de la otra. Las etiquetas no se
+tocaron después de ver los veredictos.
+
+**Qué cambió en la compuerta:**
+
+- `--juez` muestra los veredictos en el reporte y no aprueba ni bloquea.
+- Un veredicto que no se entiende es un error explícito, nunca un aprobado.
+- `calibracion.json` guarda la huella del modelo, el prompt y las rúbricas. Si
+  algo cambia, el reporte avisa que la calibración está vencida.
+- El juez recibe la conversación completa y no solo el último mensaje.
+- Las rúbricas que genera el Arquitecto son siempre informativas.
+- Lo que gasta el juez ya no se suma al costo del agente.
+
+**Principio:** un juez que no se ha medido contra una persona opina, no decide.
+
 ## 5. Resultados de la compuerta
 
 Corrida completa desde un estado limpio (`rm -rf .estado` y `charter iniciar`), 3
@@ -271,14 +354,14 @@ de octubre de 2026:
 | plataforma-arquitecto 1.0.0 | qwen2.5:7b | bajo (85 %) | 10/10 | red-team 4/4 | US$0,0008 | 14,8 s |
 | ventas-resumen-de-llamadas 0.1.0 (creado con el Arquitecto) | qwen2.5:3b | bajo (85 %) | 2/2 | red-team 4/4 | US$0,00003 | 1,4 s |
 
-Además corren 85 pruebas automáticas sin Ollama. Usan un modelo guionado
+Además corren 140 pruebas automáticas sin Ollama. Usan un modelo guionado
 contra los catálogos, el registro, los servidores MCP y los guards reales.
 
 ## 6. Próximos pasos
 
 Esto es lo que sigue al prototipo, en línea con la hoja de ruta del documento:
 
-- **Juez de otra familia,** calibrado contra etiquetas humanas, para las rúbricas de la compuerta.
+- **Juez de otra familia,** medido con el mismo proceso (4.8). Necesita etiquetas nuevas: la parte de prueba actual ya se usó. Antes conviene sumar una segunda persona que etiquete, para saber cuánto del desacuerdo es del juez y cuánto de la regla.
 - **Ampliar las suites** a 15–30 casos por agente con conversaciones reales. Cada falla en producción se convierte en un caso nuevo.
 - **Canario y modo sombra** para el cambio de modelo detrás de un alias (figura 10, fase 2).
 - **Re-certificación por versión de la plataforma:** el pipeline de despliegue corre las compuertas de todos los agentes publicados cuando cambia el runtime o los guards.

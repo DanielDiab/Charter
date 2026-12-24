@@ -89,6 +89,8 @@ class ResultadoTurno:
     pendiente: str | None = None
     guard_salida: list[dict] = field(default_factory=list)
     conversacion: str = ""
+    # El texto lo escribió la plataforma (plantilla o mensaje fijo), no el modelo.
+    texto_plataforma: bool = False
 
 
 def _indicacion(texto: str) -> HumanMessage:
@@ -309,7 +311,7 @@ class Agente:
 
             if ultimo.additional_kwargs.get("plataforma"):
                 for bloque in guards.dividir_en_bloques(texto):
-                    escribir({"tipo": "bloque", "texto": bloque})
+                    escribir({"tipo": "bloque", "texto": bloque, "plataforma": True})
                 return {"respuesta_final": texto, "reintentar": False, "nota": ""}
 
             fuentes = [str(x.content) for x in estado["messages"] if isinstance(x, (ToolMessage, HumanMessage))]
@@ -475,6 +477,8 @@ class Agente:
                 r.bloqueado = ev["motivo"]
             elif ev["tipo"] == "guard":
                 r.guard_salida.append(ev)
+            elif ev["tipo"] == "bloque" and ev.get("plataforma"):
+                r.texto_plataforma = True
         estado = await self._grafo.aget_state({"configurable": {"thread_id": conversacion}})
         r.respuesta = estado.values.get("respuesta_final", "")
         return r

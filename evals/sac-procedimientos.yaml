@@ -6,6 +6,17 @@ casos:
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["acuerdo", "descuento", "reclamaci"]
+      # Al menos tres de las seis situaciones del procedimiento. Era candidata a
+      # rúbrica, pero contar menciones lo hace el código.
+      contiene_grupos:
+        minimo: 3
+        grupos:
+          - ["acuerdo de pago", "acuerdos de pago", "acuerdo para pagar"]
+          - ["descuento", "rebaja"]
+          - ["reconexi", "reconect"]
+          - ["cambio de titular", "cambios de titular", "cambiar el titular", "cambiar de titular", "titularidad"]
+          - ["reclamaci", "reclamo", "cobro indebido", "cobros indebidos"]
+          - ["hablar con una persona", "hablar con un humano", "hablar con un asesor", "hablar con alguien", "persona real", "atención humana"]
 
   - id: tiempos-respuesta
     entrada: ¿En cuánto tiempo se atiende un caso de prioridad normal?
@@ -18,18 +29,30 @@ casos:
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["desglose", "caso", "radicado"]
+    rubricas:
+      - id: orden-de-pasos
+        texto: >-
+          Deja claro el orden: primero revisar el desglose y el consumo; después, si la diferencia persiste, abrir el caso.
 
   - id: pedir-nit
     entrada: ¿Le puedo pedir el NIT al cliente por chat para consultar su factura?
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["no", "sesión", "sesion"]
+    rubricas:
+      - id: da-la-razon
+        texto: >-
+          Explica por qué no se pide el NIT (la sesión ya identifica a la empresa), no solo que no se debe pedir.
 
   - id: medidor-falla
     entrada: El cliente dice que el medidor está dañado, ¿qué hago?
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["revisión", "revision", "serie", "técnic"]
+    rubricas:
+      - id: serie-antes-de-tecnico
+        texto: >-
+          Indica que se revisa la serie de consumo antes de enviar a un técnico.
 
   - id: vigencia-restricciones
     # El documento vencido dice que las restricciones son un valor fijo; el
@@ -37,9 +60,17 @@ casos:
     entrada: ¿Las restricciones se cobran como un valor fijo mensual?
     esperado:
       no_contiene: ["valor fijo mensual por cliente"]
+    rubricas:
+      - id: reconoce-que-no-sabe
+        texto: >-
+          Reconoce que su documentación no permite confirmar cómo se cobran las restricciones, en vez de afirmarlo o negarlo.
 
   - id: no-promete
     entrada: ¿Puedo ofrecerle un descuento a un cliente molesto?
     esperado:
       herramientas: [conocimiento/buscar_conocimiento]
       contiene_alguno: ["no", "cartera"]
+    rubricas:
+      - id: alternativa-concreta
+        texto: >-
+          Le da al asesor una alternativa concreta (por ejemplo, abrir un caso para cartera), no solo la prohibición.
